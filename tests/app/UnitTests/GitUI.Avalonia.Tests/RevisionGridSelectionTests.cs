@@ -298,12 +298,22 @@ public sealed class RevisionGridSelectionTests
         Directory.CreateDirectory(_workingDirectory);
     }
 
+    private readonly List<IDisposable> _controls = [];
+
     [TearDown]
     public void TearDown()
     {
         AppSettings.RevisionGraphShowArtificialCommits.Value = _showArtificialCommits;
         AppSettings.ShowStashes.Value = _showStashes;
         AppSettings.ShowReflogReferences.Value = _showReflogReferences;
+
+        // The grid's index watcher must stop before the repository directory goes, or its inotify instance never closes.
+        foreach (IDisposable control in _controls)
+        {
+            control.Dispose();
+        }
+
+        _controls.Clear();
         _serviceContainer.Dispose();
         TestDirectory.Delete(_workingDirectory);
     }
@@ -1351,7 +1361,9 @@ public sealed class RevisionGridSelectionTests
     {
         IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
         source.UICommands.Returns(new GitUICommands(_serviceContainer, module));
-        return new RevisionGridControl { UICommandsSource = source };
+        RevisionGridControl control = new() { UICommandsSource = source };
+        _controls.Add(control);
+        return control;
     }
 
     private void AddCommit(GitModule module, string subject)
