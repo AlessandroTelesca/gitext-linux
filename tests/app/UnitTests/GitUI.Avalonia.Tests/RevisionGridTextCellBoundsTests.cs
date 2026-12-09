@@ -42,10 +42,12 @@ public sealed class RevisionGridTextCellBoundsTests
                 continue;
             }
 
-            // Only the author painter reduces its bounds by ColumnLeftMargin. Date,
-            // notes and commit ID draw in e.CellBounds with NoPadding, with no right inset.
+            // Only the author painter reduces its bounds by ColumnLeftMargin. Notes and commit ID draw in
+            // e.CellBounds with NoPadding, with no right inset. The date keeps a trailing gap before the commit ID,
+            // because the bundled UI font is wider than the font the source column width assumed.
             double left = provider is AuthorNameColumnProvider ? provider.ColumnLeftMargin : 0;
-            cell.Margin.Should().Be(new Thickness(left, 0, 0, 0), provider.Name);
+            double right = provider is DateColumnProvider ? DateColumnProvider.TrailingGap : 0;
+            cell.Margin.Should().Be(new Thickness(left, 0, right, 0), provider.Name);
         }
 
         Control message = grid.ColumnProviders.OfType<MessageColumnProvider>().Single().CreateCell();

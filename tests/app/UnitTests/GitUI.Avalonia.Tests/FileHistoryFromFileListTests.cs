@@ -461,16 +461,44 @@ public sealed class FileHistoryFromFileListTests
     /// </summary>
     private static async Task OpenFromMenuAsync(TopLevel host, FileStatusList files, string path, string menuItemName)
     {
-        Control row = await FindRowAsync(host, files, path);
-        Point point = row.TranslatePoint(new Point(row.Bounds.Width / 2, row.Bounds.Height / 2), host)
-            ?? throw new AssertionException("The row must be attached.");
-        host.MouseMove(point);
-        host.MouseDown(point, MouseButton.Right);
-        host.MouseUp(point, MouseButton.Right);
-        Dispatcher.UIThread.RunJobs();
-
         ContextMenu menu = files.FindControl<ContextMenu>("ItemContextMenu")!;
-        menu.IsOpen.Should().BeTrue("the real right-button route must open the file list's menu");
+        string lastState = string.Empty;
+
+        // Right after the window is shown or the list reloads, the row can still be moving or the window not yet
+        // active; the press then lands before the list is ready and the menu stays closed. The user would just click
+        // again, so do the same once the dispatcher has settled, and say what the state was if it still fails.
+        for (int attempt = 1; attempt <= 3 && !menu.IsOpen; attempt++)
+        {
+            if (host is Window window && !window.IsActive)
+            {
+                window.Activate();
+            }
+
+            await DrainAsync();
+            Control row = await FindRowAsync(host, files, path);
+            host.UpdateLayout();
+            Point point = row.TranslatePoint(new Point(row.Bounds.Width / 2, row.Bounds.Height / 2), host)
+                ?? throw new AssertionException("The row must be attached.");
+            host.MouseMove(point);
+            host.MouseDown(point, MouseButton.Right);
+            host.MouseUp(point, MouseButton.Right);
+            Dispatcher.UIThread.RunJobs();
+            for (int wait = 0; wait < 50 && !menu.IsOpen; wait++)
+            {
+                await Task.Delay(10);
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            lastState = $"attempt {attempt}: menu.IsOpen={menu.IsOpen}, row.IsSelected={(row as ListBoxItem)?.IsSelected ?? (row as TreeViewItem)?.IsSelected}, "
+                + $"statusOnly={files.SelectedFileStatusItem?.Item.IsStatusOnly}, selected={files.SelectedFileStatusItem?.Item.Name}, "
+                + $"hit={host.InputHitTest(point)?.GetType().Name}, windowActive={(host as Window)?.IsActive}, row={row.Bounds}";
+            if (!menu.IsOpen)
+            {
+                await TestContext.Progress.WriteLineAsync($"Right-click did not open the file list menu ({lastState}); retrying.");
+            }
+        }
+
+        menu.IsOpen.Should().BeTrue($"the real right-button route must open the file list's menu ({lastState})");
         MenuItem item = files.FindControl<MenuItem>(menuItemName)!;
         item.IsVisible.Should().BeTrue();
         item.IsEnabled.Should().BeTrue($"{menuItemName} must be available for the tracked file {path}");

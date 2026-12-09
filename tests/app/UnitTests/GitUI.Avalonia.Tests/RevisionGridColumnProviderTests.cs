@@ -324,8 +324,11 @@ public sealed class RevisionGridColumnProviderTests
 
             dateProvider.Column.Width.Value.Should().BeGreaterThanOrEqualTo(sourceMeasuredWidths.Min(),
                 "the source default column width is the minimum allocation");
-            layoutWidths.Should().Contain(dateProvider.Column.Width.Value,
-                "the current absolute-date text must fit with the source overhang space");
+
+            // The width does not depend on the time of day: it covers wide fixed samples (two-digit hour, AM and PM)
+            // and keeps a gap before the next column, so "11:00:00 AM" is not truncated by a width measured at "1:00:00 PM".
+            dateProvider.Column.Width.Value.Should().BeGreaterThanOrEqualTo(layoutWidths.Max() + DateColumnProvider.TrailingGap,
+                "the current absolute-date text must fit with the source overhang space and the trailing gap");
         }
         finally
         {

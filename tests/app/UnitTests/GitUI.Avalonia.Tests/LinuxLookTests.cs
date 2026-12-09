@@ -1,4 +1,5 @@
 using System.ComponentModel.Design;
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -15,6 +16,7 @@ using CommonTestUtils;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
@@ -23,7 +25,11 @@ using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.SettingsDialog.Pages;
 using GitUI.Compat;
 using GitUI.Editor;
+using GitUI.UserControls.RevisionGrid;
+using GitUI.UserControls.RevisionGrid.Graph;
+using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
+using NSubstitute;
 using SkiaSharp;
 using Tmds.DBus.Protocol;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -299,6 +305,21 @@ public sealed class LinuxLookTests
                 button.DesiredSize.Width.Should().BeLessThanOrEqualTo(button.Bounds.Width + 0.5, name);
             }
 
+            // Each command button keeps its icon clear of the border, with the text centred between the button edges.
+            form.FindControl<Button>("StashStaged")!.IsVisible = true;
+            form.UpdateLayout();
+            foreach (string name in new[] { "Commit", "CommitAndPush", "StashStaged", "btnResetAllChanges", "btnResetUnstagedChanges" })
+            {
+                Button button = form.FindControl<Button>(name)!;
+                Image icon = button.GetVisualDescendants().OfType<Image>().Single();
+                AccessText label = button.GetVisualDescendants().OfType<AccessText>().Single();
+                Rect iconBounds = new(icon.TranslatePoint(default, button)!.Value, icon.Bounds.Size);
+                iconBounds.Left.Should().BeGreaterThanOrEqualTo(4, $"the icon of {name} must not touch the left border");
+                iconBounds.Right.Should().BeLessThanOrEqualTo(label.TranslatePoint(default, button)!.Value.X, $"the icon of {name} must not overlap the text");
+                double labelCentre = label.TranslatePoint(new Point(label.Bounds.Width / 2, 0), button)!.Value.X;
+                labelCentre.Should().BeApproximately(button.Bounds.Width / 2, 1.5, $"the text of {name} stays centred");
+            }
+
             // The commit buttons share one width and centre their text, as in Git Extensions.
             Button commit = form.FindControl<Button>("Commit")!;
             Button reset = form.FindControl<Button>("btnResetUnstagedChanges")!;
@@ -311,6 +332,102 @@ public sealed class LinuxLookTests
         {
             form.Close();
             await form.WaitForClosePersistenceAsync();
+            AppSettings.Font = new WinFormsShims.Font(BundledUi, 9F);
+            AvaloniaFontSettings.ApplyAppSettings();
+        }
+    }
+
+    // ---- revision grid columns ------------------------------------------------------------------------
+
+    [AvaloniaTest]
+    [TestCase(BundledUi)]
+    [TestCase("DejaVu Sans")]
+    public void Revision_grid_date_should_fit_and_keep_a_gap_before_the_commit_hash(string uiFont)
+    {
+        using AppSettingsTestScope settings = new();
+        AvaloniaSynchronizationContext.InstallIfNeeded();
+        ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+        AppSettings.Font = new WinFormsShims.Font(uiFont, 9F);
+        AvaloniaFontSettings.ApplyAppSettings();
+        AppSettings.RelativeDate.Value = false;
+        AppSettings.ShowDateColumn.Value = true;
+        AppSettings.ShowObjectIdColumn.Value = true;
+
+        IGitModule module = Substitute.For<IGitModule>();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.BrowseRepo.Returns(Substitute.For<IBrowseRepo>());
+        commands.GetService(typeof(ResourceManager.IHotkeySettingsLoader)).Returns(Substitute.For<ResourceManager.IHotkeySettingsLoader>());
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        RevisionGridControl grid = new(Substitute.For<ICommitDataManager>()) { UICommandsSource = source };
+        RevisionGraph graph = (RevisionGraph)typeof(RevisionGridControl).GetField("_revisionGraph", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(grid)!;
+
+        // The widest times of day: two-digit hour, AM and PM.
+        DateTime[] dates = [new(2026, 11, 28, 11, 28, 28, DateTimeKind.Local), new(2026, 11, 29, 23, 28, 28, DateTimeKind.Local)];
+        ObjectId[] ids = [ObjectId.Parse("75ded5" + new string('a', 34)), ObjectId.Parse("898ab4" + new string('b', 34))];
+        List<GitRevision> revisions = [];
+        for (int index = 0; index < dates.Length; index++)
+        {
+            long unixTime = new DateTimeOffset(dates[index]).ToUnixTimeSeconds();
+            revisions.Add(new GitRevision(ids[index])
+            {
+                ParentIds = index + 1 < ids.Length ? [ids[index + 1]] : [],
+                Subject = $"Revision {index}",
+                Author = "Ada Example",
+                Committer = "Ada Example",
+                AuthorUnixTime = unixTime,
+                CommitUnixTime = unixTime,
+            });
+        }
+
+        graph.Clear();
+        graph.HeadId = ids[0];
+        typeof(RevisionGridControl).GetField("_headId", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(grid, ids[0]);
+        foreach (GitRevision revision in revisions)
+        {
+            graph.Add(revision);
+        }
+
+        graph.HighlightBranch(ids[0]);
+        graph.LoadingCompleted();
+        graph.CacheTo(graph.Count - 1, graph.Count - 1);
+        grid.GetNativeTestAccessor().SetRevisions(revisions);
+        Window window = new() { Width = 1280, Height = 300, Content = grid };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            foreach (GitRevision revision in revisions)
+            {
+                Control row = grid.GetVisualDescendants().OfType<Control>().Single(control => control.Classes.Contains("revision-row")
+                    && ReferenceEquals(control.DataContext, revision));
+                TextBlock date = row.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Classes.Contains("revision-date-cell"));
+                TextBlock hash = row.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Classes.Contains("revision-object-id-cell"));
+                string expectedDate = revision.CommitDate.ToString("G");
+                date.Text.Should().Be(expectedDate);
+                hash.Text.Should().NotBeNullOrEmpty();
+
+                // The date is shown whole at the default column width, in the font actually used for the grid.
+                date.TextLayout.TextLines.Should().NotContain(line => line.HasCollapsed, $"'{expectedDate}' must not be ellipsized");
+                using TextLayout layout = new(
+                    date.Text!, new Typeface(date.FontFamily, date.FontStyle, date.FontWeight), date.FontSize, Brushes.Black);
+                date.Bounds.Width.Should().BeGreaterThanOrEqualTo(layout.WidthIncludingTrailingWhitespace - 0.5, $"{uiFont}: '{expectedDate}' must fit its column");
+
+                // And ends well before the hash starts.
+                double dateInkEnd = date.TranslatePoint(new Point(layout.WidthIncludingTrailingWhitespace, 0), window)!.Value.X;
+                double hashStart = hash.TranslatePoint(default, window)!.Value.X;
+                (hashStart - dateInkEnd).Should().BeGreaterThanOrEqualTo(4, $"{uiFont}: the date text must not run into the hash");
+            }
+        }
+        finally
+        {
+            window.Close();
+            grid.CancelBackgroundTasks();
+            grid.GetNativeTestAccessor().SetRevisions([]);
+            Dispatcher.UIThread.RunJobs();
             AppSettings.Font = new WinFormsShims.Font(BundledUi, 9F);
             AvaloniaFontSettings.ApplyAppSettings();
         }

@@ -5,7 +5,7 @@
 (https://github.com/gitextensions/gitextensions), GPL-3.0.
 
 The project as a whole is licensed under the GNU General Public License v3.0; see
-[LICENSE.md](LICENSE.md). The third-party material below keeps its own licence.
+[LICENSE](LICENSE) (the same text is in [LICENSE.md](LICENSE.md)). The third-party material below keeps its own licence.
 
 ## Icons
 
@@ -53,6 +53,22 @@ were replaced by shadowless Fugue icons under the same file name.
 | `Merge.png` | `arrow-merge.png` |
 | `PullMerge.png` | `arrow-merge-270.png` |
 | `PullRebase.png` | `arrow-return-270.png` |
+
+### Other sources named in `_Icon Sources.txt`
+
+The file also names the sources below. Upstream recorded no licence for them, so none is claimed
+here ("licence not recorded upstream"). Where a shipped file was matched to one of them by
+comparing the pixels with the files in `originals/`, it is named; the other files named in
+`_Icon Sources.txt` exist only as source material in `originals/` and are not shipped.
+
+| Source named in `_Icon Sources.txt` | Files named | Shipped file derived from it | Licence |
+| --- | --- | --- | --- |
+| Open Icon Library (https://openiconlibrary.sourceforge.io/) | `char-scorpio`, `char-libra`, `archive-insert-2`, `ark-3`, `edit-clear-2`, `folder-remote-2`, `zoom-2` | None any more: the only shipped files derived from it (`Merge.png`, `PullMerge.png`, `PullRebase.png`, from `char-scorpio` and `char-libra`) were replaced by Fugue icons (table above). No other shipped file matches the others. | Per-icon licence not recorded upstream |
+| IconFinder, `if_gtk-stop_20551.png` (https://www.iconfinder.com/icons/20551/gtk_stop_icon) | `if_gtk-stop_20551.png` | `BisectStop.png` (a smaller, modified version, matched by its look; upstream does not record the link) | Licence not recorded upstream |
+| IconFinder, `1384303864_help.png` (https://www.iconfinder.com/icons/49832/help_question_mark_icon) | `1384303864_help.png` | No shipped file matches it | Licence not recorded upstream |
+| IconFinder, "refresh yellow" by Webdesigner Depot (http://www.webdesignerdepot.com) | `1350825545_refresh yellow.png`, `1350825556_refresh yellow.png` | None any more: `SubmodulesSync.png` was replaced by a Fugue icon (table above) | Licence not recorded upstream |
+| "Misc", recreated from bitmaps | `Revert16.png`, `RvisionHistory16.png` (the file in `originals/` is `RevisionHistory16.png`) | Neither is shipped | Licence not recorded upstream |
+| icons.lisisoft.com, "yellow submarine", FatCow Hosting Icons (http://icons.lisisoft.com/icons-app/10145-yellow-submarine-icon.html) | `10145-16-yellow-submarine-icon.png`, `10145-32-yellow-submarine-icon.png` | The submodule icons built on it (for example `SubmodulesManage.png`, `SubmoduleAdded.png`) | FatCow Hosting Icons: CC BY 3.0 US, see the FatCow row of the icon table |
 
 ## Fonts
 

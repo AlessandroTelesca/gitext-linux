@@ -2272,12 +2272,14 @@
         <Grid>
           <Image Width="16"
                  Height="16"
+                 Margin="4,0,0,0"
                  HorizontalAlignment="Left"
                  VerticalAlignment="Center"
                  Classes="gitextensions-button-image"
                  Stretch="Uniform"
                  Source="{Binding $parent[compat:IconButton].Icon}" />
-          <!-- Symmetric margin keeps the text centred and, in an auto-sized button, clear of the icon. -->
+          <!-- The icon sits 4 px inside the border; the symmetric text margin keeps the text centred and, in an
+               auto-sized button, clear of the icon (4 + 16). -->
           <AccessText Margin="20,0" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding}" />
         </Grid>
       </DataTemplate>

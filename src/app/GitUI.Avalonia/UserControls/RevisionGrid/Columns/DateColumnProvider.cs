@@ -10,6 +10,9 @@ namespace GitUI.UserControls.RevisionGrid.Columns;
 
 internal sealed class DateColumnProvider : ColumnProvider
 {
+    /// <summary>The space kept free after the date text, so that it never runs into the next column.</summary>
+    internal const double TrailingGap = 6;
+
     private readonly RevisionGridControl _grid;
 
     public DateColumnProvider(RevisionGridControl grid)
@@ -32,7 +35,30 @@ internal sealed class DateColumnProvider : ColumnProvider
             FontStyle = AppSettings.Font.Italic ? FontStyle.Italic : FontStyle.Normal,
             FontWeight = AppSettings.Font.Bold ? FontWeight.Bold : FontWeight.Normal,
         };
-        return WinFormsTextMeasurer.MeasureTextRendererLayoutWidth(text, DateTime.Now.ToString("G"));
+
+        // Size for fixed samples instead of the current time, which may be narrower than other times of the day
+        // ("1:00:00 PM" against "11:00:00 AM"): two-digit month, day and hour, in the morning and in the evening,
+        // with every digit as wide as the font's widest digit.
+        char widestDigit = '0';
+        double widestDigitWidth = 0;
+        for (char digit = '0'; digit <= '9'; digit++)
+        {
+            double digitWidth = WinFormsTextMeasurer.MeasureTextRendererLayoutWidth(text, new string(digit, 1));
+            if (digitWidth > widestDigitWidth)
+            {
+                widestDigit = digit;
+                widestDigitWidth = digitWidth;
+            }
+        }
+
+        double width = 0;
+        foreach (DateTime sample in new[] { new DateTime(2000, 12, 28, 11, 28, 28), new DateTime(2000, 12, 28, 23, 28, 28) })
+        {
+            string caption = string.Concat(sample.ToString("G").Select(character => char.IsAsciiDigit(character) ? widestDigit : character));
+            width = Math.Max(width, WinFormsTextMeasurer.MeasureTextRendererLayoutWidth(text, caption));
+        }
+
+        return width + TrailingGap;
     }
 
     public override void ApplySettings()
@@ -43,6 +69,7 @@ internal sealed class DateColumnProvider : ColumnProvider
     public override Control CreateCell()
     {
         TextBlock textBlock = CreateTextBlock();
+        textBlock.Margin = new Avalonia.Thickness(0, 0, TrailingGap, 0);
         textBlock.Classes.Add("revision-date-cell");
         return textBlock;
     }
