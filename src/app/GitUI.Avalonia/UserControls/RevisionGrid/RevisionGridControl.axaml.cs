@@ -2819,14 +2819,10 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         SetVisible(markRevisionAsGoodToolStripMenuItem, inTheMiddleOfBisect);
         SetVisible(bisectSkipRevisionToolStripMenuItem, inTheMiddleOfBisect);
         SetVisible(stopBisectToolStripMenuItem, inTheMiddleOfBisect);
-        sepBisect.IsVisible = inTheMiddleOfBisect;
         SetVisible(copyToClipboardToolStripMenuItem, revision is { IsArtificial: false });
         SetVisible(applyStashToolStripMenuItem, regularRevision && (revision!.IsStash || revision.IsAutostash));
         SetVisible(popStashToolStripMenuItem, regularRevision && revision!.IsStash);
         SetVisible(dropStashToolStripMenuItem, regularRevision && revision!.IsStash);
-        sepStash.IsVisible = applyStashToolStripMenuItem.IsVisible
-            || popStashToolStripMenuItem.IsVisible
-            || dropStashToolStripMenuItem.IsVisible;
 
         checkoutBranchToolStripMenuItem.Items.Clear();
         tsmiPushBranch.Items.Clear();
@@ -2863,24 +2859,11 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         SetVisible(createTagToolStripMenuItem, revision is { IsArtificial: false } && hasCommands);
         SetVisible(deleteTagToolStripMenuItem, deleteTagToolStripMenuItem.Items.Count > 0);
         SetVisible(checkoutRevisionToolStripMenuItem, regularRevision);
-        IReadOnlyList<GitRevision> selectedRevisions = GetSelectedRevisions();
-        SetVisible(
-            revertCommitToolStripMenuItem,
-            hasCommands
-            && !isBareRepository
-            && selectedRevisions.Count > 0
-            && selectedRevisions.All(selectedRevision => !selectedRevision.IsArtificial));
-        SetVisible(
-            cherryPickCommitToolStripMenuItem,
-            hasCommands
-            && !isBareRepository
-            && selectedRevisions.Count > 0
-            && selectedRevisions.All(selectedRevision => !selectedRevision.IsArtificial));
-        SetVisible(
-            archiveRevisionToolStripMenuItem,
-            hasCommands
-            && selectedRevisions.Count is >= 1 and <= 2
-            && selectedRevisions.All(selectedRevision => !selectedRevision.IsArtificial));
+
+        // Like the original, these gate on the latest selected revision only; the archive click itself rejects more than two revisions.
+        SetVisible(revertCommitToolStripMenuItem, regularRevision);
+        SetVisible(cherryPickCommitToolStripMenuItem, regularRevision);
+        SetVisible(archiveRevisionToolStripMenuItem, revision is { IsArtificial: false } && hasCommands);
         SetVisible(openBuildReportToolStripMenuItem, !string.IsNullOrWhiteSpace(revision?.BuildStatus?.Url));
         SetVisible(openPullRequestPageStripMenuItem, !string.IsNullOrWhiteSpace(revision?.BuildStatus?.PullRequestUrl));
         SetVisible(manipulateCommitToolStripMenuItem, regularRevision);
@@ -2903,22 +2886,6 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         compareSelectedCommitsMenuItem.IsEnabled = !first.IsZero && selected is not null;
         tsmiOtherActions.IsVisible = false;
 
-        sepCopy.IsVisible = copyToClipboardToolStripMenuItem.IsVisible;
-        sepBranch.IsVisible = checkoutBranchToolStripMenuItem.IsVisible
-            || tsmiPushBranch.IsVisible
-            || mergeBranchToolStripMenuItem.IsVisible
-            || rebaseOnToolStripMenuItem.IsVisible
-            || resetCurrentBranchToHereToolStripMenuItem.IsVisible;
-        sepBranchModification.IsVisible = createNewBranchToolStripMenuItem.IsVisible
-            || renameBranchToolStripMenuItem.IsVisible
-            || deleteBranchToolStripMenuItem.IsVisible;
-        sepCommit.IsVisible = revertCommitToolStripMenuItem.IsVisible
-            || cherryPickCommitToolStripMenuItem.IsVisible
-            || archiveRevisionToolStripMenuItem.IsVisible
-            || manipulateCommitToolStripMenuItem.IsVisible;
-        sepCompare.IsVisible = compareToolStripMenuItem.IsVisible;
-        sepNavigate.IsVisible = revision is not null;
-
         navigateToolStripMenuItem.IsVisible = revision is not null;
         viewToolStripMenuItem.IsVisible = hasCommands;
         MenuCommands.TriggerMenuChanged();
@@ -2935,10 +2902,31 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             mainContextMenu.RemoveUserScripts(runScriptToolStripMenuItem);
         }
 
+        // Like the original, show a separator only if an enabled entry precedes it since the previous separator.
+        UpdateSeparators(mainContextMenu.Items);
+        UpdateSeparators(tsmiOtherActions.Items);
+
         void SetVisible(MenuItem item, bool visible)
         {
             item.IsVisible = visible;
             item.IsEnabled = visible;
+        }
+    }
+
+    private static void UpdateSeparators(IEnumerable<object?> items)
+    {
+        bool seenItem = false;
+        foreach (Control item in items.OfType<Control>())
+        {
+            if (item is Separator separator)
+            {
+                separator.IsVisible = seenItem;
+                seenItem = false;
+            }
+            else if (item.IsEnabled && item.IsVisible)
+            {
+                seenItem = true;
+            }
         }
     }
 
