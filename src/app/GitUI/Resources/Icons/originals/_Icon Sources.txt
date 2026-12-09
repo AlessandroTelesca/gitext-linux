@@ -32,7 +32,6 @@ zoom-2.png
 
 IconArchive
 ===========
-cherry-icon.png: http://www.iconarchive.com/show/fruit-icons-by-miniartx/cherry-icon.html
 glossy-3d-blue-hourglass-icon64.png: http://www.iconarchive.com/show/clean-3d-icons-by-mysitemyway/glossy-3d-blue-hourglass-icon.html
 
 1359436327_Manual.png: http://www.iconfinder.com/iconsets/Boolean#readme
@@ -52,8 +51,6 @@ IconFinder
 1350825556_refresh yellow.png - Webdesigner Depot - http://www.webdesignerdepot.com
 1384303864_help.png - https://www.iconfinder.com/icons/49832/help_question_mark_icon
 if_gtk-stop_20551.png - https://www.iconfinder.com/icons/20551/gtk_stop_icon#size=32
-eye_opened.png - https://www.iconfinder.com/icons/2303106/eye_opened_public_visible_watch_icon (CC BY-NC 3.0 AU)
-eye_closed.png - https://www.iconfinder.com/icons/314276/eye_hidden_icon (Free for commercial use)
 
 
 fatcow
@@ -111,3 +108,22 @@ From Octicons
 - License: MIT
 For icons: PullRequest.png (from 'git-pull-request.svg'), GitHub32.png and github.png (from 'mark-github.svg')
 
+
+Replaced icons (gitext-linux)
+=============================
+The icons below were removed because their source was non-commercial (CC BY-NC)
+or had no named licence. They are replaced, under the same file names in
+../ (16x16 PNG), by shadowless Fugue icons (Yusuke Kamiyamane, CC BY 3.0,
+fugue-icons 3.5.6, https://p.yusukekamiyamane.com/).
+
+EyeOpened.png          <- eye.png                 (was eye_opened.png, IconFinder, CC BY-NC 3.0 AU)
+EyeClosed.png          <- eye-close.png           (was eye_closed.png, IconFinder, "free for commercial use", no named licence)
+CherryPick.png         <- fruit.png               (was cherry-icon.png, IconArchive "Fruit Icons" by MiniArtX, CC BY-NC-ND 4.0)
+SubmodulesSync.png     <- arrow-circle-double.png (was "1350825556_refresh yellow.png", Webdesigner Depot, no named licence)
+Key.png                <- key.png                 (was key.png, no source recorded)
+GotoCurrentRevision.png<- arrow-stop.png          (was 112_RightArrowShort_Grey_16x16_72.png, Microsoft image library, no source recorded)
+Merge.png              <- arrow-merge.png         (was derived from Open Icon Library char-scorpio.png, per-icon licence unstated)
+PullMerge.png          <- arrow-merge-270.png     (was derived from Open Icon Library char-scorpio.png, per-icon licence unstated)
+PullRebase.png         <- arrow-return-270.png    (was derived from Open Icon Library char-libra.png, per-icon licence unstated)
+
+The originals/cherry-icon.png source file was deleted for the same reason.
