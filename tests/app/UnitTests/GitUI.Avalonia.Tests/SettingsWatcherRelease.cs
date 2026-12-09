@@ -4,7 +4,6 @@ using GitCommands.Settings;
 using GitCommands.Utils;
 using NUnit.Framework.Interfaces;
 
-[assembly: Epilogue]
 [assembly: GitExtensionsTests.ReleaseRepositorySettings]
 
 namespace GitExtensionsTests;
@@ -46,9 +45,13 @@ internal static class SettingsWatcherRelease
 
     private static bool IsRepositorySettingsFile(string settingsFilePath)
     {
+        // A repository's settings sit in its git directory (.git, or .git/modules/<name> for a submodule) or next to a
+        // .git entry, which is a file in a submodule's work tree.
         string? directory = Path.GetDirectoryName(settingsFilePath);
         return directory is not null
-            && (Path.GetFileName(directory) == ".git" || Directory.Exists(Path.Combine(directory, ".git")));
+            && (directory.Contains(Path.DirectorySeparatorChar + ".git" + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                || Path.GetFileName(directory) == ".git"
+                || Path.Exists(Path.Combine(directory, ".git")));
     }
 
     private static List<FileSettingsCache> GetCaches()
@@ -84,26 +87,22 @@ internal static class SettingsWatcherRelease
 }
 
 /// <summary>
-/// Releases the settings watchers of the repositories a test created, before <see cref="GitModuleTestHelper"/> deletes them.
+/// Releases the settings watchers of the repositories a test created, when the test ends.
 /// </summary>
 /// <remarks>
-/// <see cref="GitModuleTestHelper"/> disposes only the top-level settings of its module and then deletes the directory in
-/// the background; the other settings files of the repository would leak their inotify instances. The action is
-/// registered with <see cref="Epilogue"/> when the test starts, so it runs before the cleanup the helper registers
-/// while the test runs. Tests run one at a time, so no other test uses these repositories.
+/// <see cref="GitModuleTestHelper"/> disposes only the top-level settings of its module, and its clean-up (registered with
+/// <see cref="Epilogue"/>, which this assembly does not enable, so it never deletes anything) would leave the other settings
+/// files of the repository watching a directory that is later deleted. Tests run one at a time, so no other test uses
+/// the repositories this one created.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Assembly)]
 public sealed class ReleaseRepositorySettingsAttribute : Attribute, ITestAction
 {
+    private HashSet<FileSettingsCache> _before = [];
+
     public ActionTargets Targets => ActionTargets.Test;
 
-    public void BeforeTest(ITest test)
-    {
-        HashSet<FileSettingsCache> before = SettingsWatcherRelease.Snapshot();
-        Epilogue.RegisterAfterTestAction(() => SettingsWatcherRelease.DisposeRepositoryCachesCreatedSince(before));
-    }
+    public void BeforeTest(ITest test) => _before = SettingsWatcherRelease.Snapshot();
 
-    public void AfterTest(ITest test)
-    {
-    }
+    public void AfterTest(ITest test) => SettingsWatcherRelease.DisposeRepositoryCachesCreatedSince(_before);
 }
