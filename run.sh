@@ -5,7 +5,7 @@
 #   --no-pull        skip "git pull --ff-only" and the submodule update
 #   --no-build       skip the build and launch the existing output
 #   --detach         start the app in the background (setsid nohup), log to launch.log, print the PID
-#   repository-path  repository to open (default: this checkout)
+#   repository-path  repository to open (default: the Dashboard)
 # This script never runs tests.
 set -euo pipefail
 
@@ -25,7 +25,6 @@ for arg in "$@"; do
         *) repo=$arg ;;
     esac
 done
-repo=${repo:-$PWD}
 
 export DOTNET_ROOT="$HOME/.dotnet"
 export PATH="$HOME/.dotnet:$PATH"
@@ -52,9 +51,19 @@ if [ ! -f "$dll" ]; then
     exit 1
 fi
 
-if [ "$detach" = 1 ]; then
-    setsid nohup dotnet "$dll" browse "$repo" > launch.log 2>&1 &
-    echo "Started GitExtensions.Avalonia, PID $! (log: $PWD/launch.log)"
+# No path: start without arguments so the app shows the Dashboard (from $HOME, so the cwd is never taken as a repo).
+dll=$PWD/$dll
+log=$PWD/launch.log
+app_args=()
+if [ -n "$repo" ]; then
+    app_args=(browse "$repo")
 else
-    exec dotnet "$dll" browse "$repo"
+    cd "$HOME"
+fi
+
+if [ "$detach" = 1 ]; then
+    setsid nohup dotnet "$dll" "${app_args[@]}" > "$log" 2>&1 &
+    echo "Started GitExtensions.Avalonia, PID $! (log: $log)"
+else
+    exec dotnet "$dll" "${app_args[@]}"
 fi
