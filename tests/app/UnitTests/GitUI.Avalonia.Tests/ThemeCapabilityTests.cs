@@ -172,7 +172,7 @@ public sealed partial class ThemeCapabilityTests
         finally
         {
             settingsAccessor.ApplicationDataPath = originalApplicationDataPath;
-            Directory.Delete(temporaryRoot, recursive: true);
+            TestDirectory.Delete(temporaryRoot);
         }
     }
 
@@ -442,7 +442,7 @@ public sealed partial class ThemeCapabilityTests
         }
         finally
         {
-            Directory.Delete(temporaryRoot, recursive: true);
+            TestDirectory.Delete(temporaryRoot);
         }
 
         return;

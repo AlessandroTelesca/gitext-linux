@@ -2223,7 +2223,7 @@ public sealed class RepoObjectsTreeTests
         finally
         {
             settings.Restore();
-            Directory.Delete(parentPath, recursive: true);
+            TestDirectory.Delete(parentPath);
         }
     }
 
@@ -2418,7 +2418,7 @@ public sealed class RepoObjectsTreeTests
         finally
         {
             settings.Restore();
-            Directory.Delete(topPath, recursive: true);
+            TestDirectory.Delete(topPath);
         }
     }
 

@@ -254,7 +254,7 @@ public sealed class RepoObjectsTreeSourceActionTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestDirectory.Delete(directory);
         }
     }
 }

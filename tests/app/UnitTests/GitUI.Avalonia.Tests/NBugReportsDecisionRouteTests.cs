@@ -64,7 +64,7 @@ public sealed class NBugReportsDecisionRouteTests
         }
         finally
         {
-            Directory.Delete(temporaryDirectory, recursive: true);
+            GitExtensionsTests.TestDirectory.Delete(temporaryDirectory);
         }
     }
 

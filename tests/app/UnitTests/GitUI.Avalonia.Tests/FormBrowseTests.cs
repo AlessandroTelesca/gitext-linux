@@ -6489,7 +6489,7 @@ public sealed class FormBrowseTests
             ApplicationForms.TestAccessor.Handle = previousHandle;
             if (Directory.Exists(directory))
             {
-                Directory.Delete(directory, recursive: true);
+                TestDirectory.Delete(directory);
             }
         }
     }

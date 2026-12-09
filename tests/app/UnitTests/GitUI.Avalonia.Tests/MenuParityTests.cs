@@ -153,7 +153,7 @@ public sealed class MenuParityTests
         }
         finally
         {
-            Directory.Delete(root, recursive: true);
+            TestDirectory.Delete(root);
         }
     }
 
