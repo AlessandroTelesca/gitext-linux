@@ -56,7 +56,36 @@ were replaced by shadowless Fugue icons under the same file name.
 
 ## Fonts
 
-(added in a later step)
+The application bundles two open fonts so it looks the same on every Linux desktop. Both are
+licensed under the SIL Open Font License 1.1 (https://openfontlicense.org); the licence text
+ships next to the font files in
+[`src/app/GitUI.Avalonia/Resources/Fonts/`](src/app/GitUI.Avalonia/Resources/Fonts/).
+They are used only when no other font is configured: any font chosen under
+Settings, Appearance, Fonts, or already installed and named in the settings, is used as is.
+
+| Font | Used for | Copyright | Licence | Source |
+| --- | --- | --- | --- | --- |
+| Selawik 1.01 (regular, semibold, bold) | Default UI font; metric-compatible with Segoe UI | Copyright 2015, Microsoft Corporation, with Reserved Font Name Selawik | SIL OFL 1.1 ([`OFL-Selawik.txt`](src/app/GitUI.Avalonia/Resources/Fonts/OFL-Selawik.txt)) | https://github.com/microsoft/Selawik (release 1.01, `Selawik_Release.zip`) |
+| Cascadia Mono 2407.24 (regular, bold) | Default fixed-width font (diff, console, hashes), in place of Consolas | Copyright (c) 2019 - Present, Microsoft Corporation, with Reserved Font Name Cascadia Code | SIL OFL 1.1 ([`OFL-CascadiaCode.txt`](src/app/GitUI.Avalonia/Resources/Fonts/OFL-CascadiaCode.txt)) | https://github.com/microsoft/cascadia-code (release v2407.24, `ttf/static/CascadiaMono-Regular.ttf` and `-Bold.ttf`) |
+
+The font files are the unmodified upstream release files, renamed to `Selawik-Regular.ttf`,
+`Selawik-Semibold.ttf`, `Selawik-Bold.ttf`, `CascadiaMono-Regular.ttf` and `CascadiaMono-Bold.ttf`.
+The Selawik release covers Latin scripts; other scripts fall back to the system fonts.
+
+## Language flags
+
+The language dialog shows one flag per translation, the GIF files next to the translations in
+`src/app/GitUI/Translation/`. The flags for Arabic, Persian, Hebrew and Croatian
+(`ar.gif`, `fa.gif`, `he.gif`, `hr.gif`) were blank placeholders and were replaced by flags
+from Wikimedia Commons, all marked as public domain there, rendered from the SVG files to
+225x150 GIF:
+
+| File | Flag | Source |
+| --- | --- | --- |
+| `ar.gif` | Arab League (language-neutral for Arabic) | https://commons.wikimedia.org/wiki/File:Flag_of_the_Arab_League.svg |
+| `fa.gif` | Iran | https://commons.wikimedia.org/wiki/File:Flag_of_Iran.svg |
+| `he.gif` | Israel | https://commons.wikimedia.org/wiki/File:Flag_of_Israel.svg |
+| `hr.gif` | Croatia | https://commons.wikimedia.org/wiki/File:Flag_of_Croatia.svg |
 
 ## Libraries
 

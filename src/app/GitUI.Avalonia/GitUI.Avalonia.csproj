@@ -214,6 +214,9 @@
     <AvaloniaResource Include="..\GitUI\Resources\Icons\*.png" Link="Resources\Icons\%(Filename)%(Extension)" />
     <AvaloniaResource Include="..\GitUI\Resources\Icons\*.ico" Link="Resources\Icons\%(Filename)%(Extension)" />
     <AvaloniaResource Include="..\..\..\setup\assets\Logo\*.png" Link="Resources\Logo\%(Filename)%(Extension)" />
+    <!-- Bundled open fonts (SIL OFL 1.1): Selawik is the default UI font, Cascadia Mono the default
+         fixed-width font. Credits are in NOTICE.md; the licence texts ship next to the fonts. -->
+    <AvaloniaResource Include="Resources\Fonts\*.ttf;Resources\Fonts\OFL-*.txt" />
 
     <!-- String resources such as contributor lists and the changelog have no generated Avalonia
          accessor; the resx and changelog are packaged and read by Properties/Resources.g.cs. -->

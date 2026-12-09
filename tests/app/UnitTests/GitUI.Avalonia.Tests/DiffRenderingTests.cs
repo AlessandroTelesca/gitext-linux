@@ -293,7 +293,7 @@ public sealed class DiffRenderingTests
     [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
-    public void Reverse_Git_diff_should_colour_hunk_text_and_keep_the_background_within_the_changed_text(bool dark)
+    public void Reverse_Git_diff_should_colour_hunk_text_and_extend_the_background_across_the_full_row(bool dark)
     {
         using AppSettingsTestScope settings = new();
         FileViewer viewer = new();
@@ -327,10 +327,13 @@ public sealed class DiffRenderingTests
             encoded.Position = 0;
             using SKBitmap pixels = SKBitmap.Decode(encoded);
             SKColor background = SamplePixel(1, textView.Bounds.Width - 20);
-            SamplePixel(2, textView.Bounds.Width - 20).Should().Be(background);
-            SamplePixel(3, textView.Bounds.Width - 20).Should().Be(background);
-            SamplePixel(2, 4).Should().NotBe(background);
-            SamplePixel(3, 4).Should().NotBe(background);
+            // The changed lines are short, yet their colour runs to the right edge of the row (D15).
+            // Both far-right samples sit in the same row, well past the end of the text, so they must
+            // match each other and differ from the plain background.
+            SamplePixel(2, textView.Bounds.Width - 20).Should().NotBe(background);
+            SamplePixel(3, textView.Bounds.Width - 20).Should().NotBe(background);
+            SamplePixel(2, textView.Bounds.Width - 20).Should().Be(SamplePixel(2, textView.Bounds.Width - 120));
+            SamplePixel(3, textView.Bounds.Width - 20).Should().Be(SamplePixel(3, textView.Bounds.Width - 120));
 
             SKColor SamplePixel(int lineNumber, double x)
             {

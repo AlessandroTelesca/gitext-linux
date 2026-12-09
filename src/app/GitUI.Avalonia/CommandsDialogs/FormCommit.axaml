@@ -84,10 +84,22 @@
         <Grid Grid.Row="2"
               Margin="1"
               RowDefinitions="28,*">
+          <!-- The Unstage and Stage columns size to their text but never get narrower than the
+               designer's 70 and 56 px, so a wider font cannot clip the labels. -->
           <Grid x:Name="toolbarStaged"
                 Grid.Row="0"
-                Background="{DynamicResource GitExtensionsKnownColorControlBrush}"
-                ColumnDefinitions="2,23,6,70,*,56,6,23,2">
+                Background="{DynamicResource GitExtensionsKnownColorControlBrush}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="2" />
+              <ColumnDefinition Width="23" />
+              <ColumnDefinition Width="6" />
+              <ColumnDefinition Width="Auto" MinWidth="70" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" MinWidth="56" />
+              <ColumnDefinition Width="6" />
+              <ColumnDefinition Width="23" />
+              <ColumnDefinition Width="2" />
+            </Grid.ColumnDefinitions>
             <compat:IconButton x:Name="toolUnstageAllItem"
                                compat:TranslationCompat.TranslateToolTip="False"
                                Grid.Column="1"
@@ -103,14 +115,14 @@
                        Height="26" />
             <compat:IconButton x:Name="toolUnstageItem"
                                Grid.Column="3"
-                               Width="70"
+                               MinWidth="70"
                                Height="23"
                                Classes="gitextensions-toolbar-button"
                                Icon="{x:Static properties:Images.Unstage}"
                                Content="_Unstage" />
             <compat:IconButton x:Name="toolStageItem"
                                Grid.Column="5"
-                               Width="56"
+                               MinWidth="56"
                                Height="23"
                                Classes="gitextensions-toolbar-button"
                                Icon="{x:Static properties:Images.Stage}"
@@ -186,10 +198,12 @@
           <StackPanel x:Name="flowCommitButtons"
                       Grid.RowSpan="2"
                       Grid.Column="0"
-                      Width="171"
+                      MinWidth="171"
                       Margin="6,6,6,0">
             <compat:IconButton x:Name="Commit"
-                               Width="171"
+                               MinWidth="171"
+                               Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
+                               HorizontalAlignment="Stretch"
                                Height="26"
                                Margin="0,0,0,3"
                                Icon="{x:Static properties:Images.RepoStateClean}"
@@ -197,7 +211,9 @@
                                IsEnabled="False" />
             <compat:IconButton x:Name="CommitAndPush"
                                compat:TranslationCompat.TranslateText="False"
-                               Width="171"
+                               MinWidth="171"
+                               Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
+                               HorizontalAlignment="Stretch"
                                Height="26"
                                Margin="0,3"
                                Icon="{x:Static properties:Images.ArrowUp}"
@@ -229,7 +245,9 @@
                         Content="R_eset author" />
               <compat:IconButton x:Name="ResetSoft"
                                  compat:TranslationCompat.ToolTipPropertyName="fileTooltip"
-                                 Width="159"
+                                 MinWidth="159"
+                                 Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
+                                 HorizontalAlignment="Stretch"
                                  Height="26"
                                  Margin="0,3"
                                  Icon="{x:Static properties:Images.ResetCurrentBranchToHere}"
@@ -237,21 +255,27 @@
                                  ToolTip.Tip="Perform a soft reset to the previous commit; leaves working directory and index untouched" />
             </StackPanel>
             <compat:IconButton x:Name="StashStaged"
-                               Width="171"
+                               MinWidth="171"
+                               Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
+                               HorizontalAlignment="Stretch"
                                Height="26"
                                Margin="0,3"
                                Icon="{x:Static properties:Images.Stash}"
                                Content="Stas_h staged changes"
                                IsVisible="False" />
             <compat:IconButton x:Name="btnResetAllChanges"
-                               Width="171"
+                               MinWidth="171"
+                               Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
+                               HorizontalAlignment="Stretch"
                                Height="26"
                                Margin="0,3"
                                Icon="{x:Static properties:Images.ResetWorkingDirChanges}"
                                Content="_Reset all changes"
                                IsEnabled="False" />
             <compat:IconButton x:Name="btnResetUnstagedChanges"
-                               Width="171"
+                               MinWidth="171"
+                               Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
+                               HorizontalAlignment="Stretch"
                                Height="26"
                                Margin="0,3"
                                Icon="{x:Static properties:Images.ResetWorkingDirChanges}"
@@ -385,7 +409,7 @@
 
               <compat:IconButton x:Name="createBranchToolStripButton"
                                  compat:TranslationCompat.UseToolTipText="True"
-                                 Width="101"
+                                 MinWidth="101"
                                  Height="23"
                                  Classes="gitextensions-toolbar-button"
                                  Icon="{x:Static properties:Images.BranchCreate}"

@@ -684,7 +684,7 @@ public sealed class CommitInfoParentLayoutTests
             CommitInfo control = new();
             using IDisposable controlLifetime = control;
             control.GetNativeTestSupport().TableLayout.IsVisible = true;
-            window = new Window { Width = SourceTableWidth, Height = 900, Content = control };
+            window = new Window { Width = SourceTableWidth, Height = 1500, Content = control };
             window.Show();
             RunLayout(window);
             verify(control, window);

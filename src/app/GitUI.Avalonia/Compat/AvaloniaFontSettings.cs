@@ -13,8 +13,48 @@ public static class AvaloniaFontSettings
     private const double DeviceIndependentPixelsPerPoint = 96d / 72d;
     private const float DefaultUiFontSizeInPoints = 9F;
     private const string WinFormsDefaultMonospaceFontName = "Consolas";
+    private const string WinFormsDefaultUiFontName = "Segoe UI";
 
-    /// <summary>Replaces the Windows design-time monospace defaults before any view is created.</summary>
+    /// <summary>Family name of the bundled default UI font (Selawik, metric-compatible with Segoe UI).</summary>
+    public const string BundledUiFontName = "Selawik";
+
+    /// <summary>Family name of the bundled default fixed-width font (Cascadia Mono, in place of Consolas).</summary>
+    public const string BundledMonospaceFontName = "Cascadia Mono";
+
+    private static readonly Uri BundledFontsSource = new("avares://GitUI.Avalonia/Resources/Fonts");
+
+    /// <summary>
+    ///  Font manager options that make the bundled Selawik and Cascadia Mono resolvable by their plain
+    ///  family names, like installed fonts, so every <c>new FontFamily(name)</c> and every XAML font name
+    ///  picks them up. Avalonia resolves bundled fonts only through a keyed family
+    ///  (<c>avares://...#Family</c>), so the plain names, and the Windows design defaults "Segoe UI" and
+    ///  "Consolas", are mapped to the keyed families. Pass the result to <c>AppBuilder.With</c>. Away from
+    ///  Windows only; Windows has Segoe UI and Consolas itself.
+    /// </summary>
+    public static FontManagerOptions CreateFontManagerOptions()
+    {
+        FontManagerOptions options = new();
+        if (OperatingSystem.IsWindows())
+        {
+            return options;
+        }
+
+        FontFamily ui = GetBundledFontFamily(BundledUiFontName);
+        FontFamily monospace = GetBundledFontFamily(BundledMonospaceFontName);
+        options.FontFamilyMappings = new Dictionary<string, FontFamily>(StringComparer.OrdinalIgnoreCase)
+        {
+            [BundledUiFontName] = ui,
+            [WinFormsDefaultUiFontName] = ui,
+            [BundledMonospaceFontName] = monospace,
+            [WinFormsDefaultMonospaceFontName] = monospace,
+        };
+        return options;
+    }
+
+    private static FontFamily GetBundledFontFamily(string familyName)
+        => new($"{BundledFontsSource.AbsoluteUri}#{familyName}");
+
+    /// <summary>Replaces the Windows design-time font defaults before any view is created.</summary>
     public static void InstallPlatformDefaults(Application application)
     {
         if (OperatingSystem.IsWindows())
@@ -22,10 +62,14 @@ public static class AvaloniaFontSettings
             return;
         }
 
-        FontFamily fontFamily = new(GetPlatformMonospaceFontName());
-        application.Resources["GitExtensionsFixedWidthFontFamily"] = fontFamily;
-        application.Resources["GitExtensionsMonospaceFontFamily"] = fontFamily;
-        application.Resources["GitExtensionsGenericMonospaceFontFamily"] = fontFamily;
+        FontFamily ui = GetBundledFontFamily(BundledUiFontName);
+        FontFamily monospace = GetBundledFontFamily(BundledMonospaceFontName);
+        application.Resources["GitExtensionsUiFontFamily"] = ui;
+        application.Resources["ContentControlThemeFontFamily"] = ui;
+        application.Resources["GitExtensionsCommitFontFamily"] = ui;
+        application.Resources["GitExtensionsFixedWidthFontFamily"] = monospace;
+        application.Resources["GitExtensionsMonospaceFontFamily"] = monospace;
+        application.Resources["GitExtensionsGenericMonospaceFontFamily"] = monospace;
     }
 
     /// <summary>
@@ -34,9 +78,9 @@ public static class AvaloniaFontSettings
     /// </summary>
     public static void InstallSystemDefaults()
     {
-        WinFormsShims.Font defaultFont = new(
-            FontManager.Current.DefaultFontFamily.Name,
-            DefaultUiFontSizeInPoints);
+        // Without a configured font the UI uses the bundled Selawik, the stand-in for Windows' Segoe UI.
+        string defaultFontName = OperatingSystem.IsWindows() ? FontManager.Current.DefaultFontFamily.Name : BundledUiFontName;
+        WinFormsShims.Font defaultFont = new(defaultFontName, DefaultUiFontSizeInPoints);
         WinFormsShims.SystemFonts.DefaultFont = defaultFont;
         WinFormsShims.SystemFonts.MessageBoxFont = defaultFont;
     }
@@ -68,16 +112,11 @@ public static class AvaloniaFontSettings
         => resourcePrefix is "GitExtensionsFixedWidth" or "GitExtensionsMonospace";
 
     internal static FontFamily GetMonospaceFontFamily(string fontName)
-        => new(!OperatingSystem.IsWindows() && string.Equals(fontName, WinFormsDefaultMonospaceFontName, StringComparison.OrdinalIgnoreCase)
-            ? GetPlatformMonospaceFontName()
-            : fontName);
+        => new(fontName);
 
     internal static double ToDeviceIndependentPixels(float points)
         => points * DeviceIndependentPixelsPerPoint;
 
     internal static float ToPoints(double deviceIndependentPixels)
         => (float)(deviceIndependentPixels / DeviceIndependentPixelsPerPoint);
-
-    private static string GetPlatformMonospaceFontName()
-        => OperatingSystem.IsMacOS() ? "Menlo" : "DejaVu Sans Mono";
 }

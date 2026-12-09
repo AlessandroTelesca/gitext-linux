@@ -41,7 +41,7 @@ internal sealed class DiffBackgroundRenderer : IBackgroundRenderer
                 IBrush brush = marker.BackColor is System.Drawing.Color backColor
                     ? new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(backColor))
                     : GetMarkerBrush(marker.Kind);
-                DrawSegment(textView, drawingContext, marker.Offset, marker.Length, brush);
+                DrawSegment(textView, drawingContext, marker.Offset, marker.Length, brush, extendToFullWidth: true);
             }
 
             foreach (DiffInlineMarker marker in service.InlineMarkers)
@@ -49,7 +49,7 @@ internal sealed class DiffBackgroundRenderer : IBackgroundRenderer
                 IBrush dimBrush = marker.IsRemoved
                     ? GetBrush("GitExtensionsDiffRemovedDimBrush", GetDimmedAppColor(AppColor.AnsiTerminalRedBackNormal, count: 2))
                     : GetBrush("GitExtensionsDiffAddedDimBrush", GetDimmedAppColor(AppColor.AnsiTerminalGreenBackNormal, count: 2));
-                DrawSegment(textView, drawingContext, marker.Offset, marker.Length, dimBrush);
+                DrawSegment(textView, drawingContext, marker.Offset, marker.Length, dimBrush, extendToFullWidth: false);
             }
         }
     }
@@ -64,7 +64,12 @@ internal sealed class DiffBackgroundRenderer : IBackgroundRenderer
             _ => Brushes.Transparent,
         };
 
-    private static void DrawSegment(TextView textView, DrawingContext context, int offset, int length, IBrush brush)
+    /// <summary>
+    ///  Fills a segment's background. A marker that covers whole lines (added/removed lines, hunk headers)
+    ///  runs to the right edge of the viewport so the colour spans the full row; markers on part of a line
+    ///  (word-level highlights) stay on their text.
+    /// </summary>
+    private static void DrawSegment(TextView textView, DrawingContext context, int offset, int length, IBrush brush, bool extendToFullWidth)
     {
         if (length <= 0 || textView.Document is null || offset >= textView.Document.TextLength)
         {
@@ -72,9 +77,15 @@ internal sealed class DiffBackgroundRenderer : IBackgroundRenderer
         }
 
         SimpleSegment segment = new(offset, Math.Min(length, textView.Document.TextLength - offset));
+        bool coversWholeLines = extendToFullWidth
+            && textView.Document.GetLineByOffset(segment.Offset).Offset == segment.Offset
+            && segment.EndOffset >= textView.Document.GetLineByOffset(segment.EndOffset).EndOffset;
         foreach (Avalonia.Rect rectangle in BackgroundGeometryBuilder.GetRectsForSegment(textView, segment))
         {
-            context.FillRectangle(brush, rectangle);
+            // The builder stops at the end of the text, so widen the rectangle to the viewport ourselves.
+            context.FillRectangle(brush, coversWholeLines && rectangle.Right < textView.Bounds.Width
+                ? rectangle.WithWidth(textView.Bounds.Width - rectangle.X)
+                : rectangle);
         }
     }
 

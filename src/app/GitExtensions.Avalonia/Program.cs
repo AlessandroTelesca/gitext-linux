@@ -101,7 +101,8 @@ internal static class Program
         where T : Avalonia.Application
     {
         AppBuilder builder = AppBuilder.Configure(createApplication)
-            .UsePlatformDetect();
+            .UsePlatformDetect()
+            .With(AvaloniaFontSettings.CreateFontManagerOptions());
 
         if (OperatingSystem.IsLinux())
         {

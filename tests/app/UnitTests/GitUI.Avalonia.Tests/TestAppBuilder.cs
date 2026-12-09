@@ -22,6 +22,7 @@ public static class TestAppBuilder
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<HeadlessApplication>()
             .UseSkia()
+            .With(GitUI.Compat.AvaloniaFontSettings.CreateFontManagerOptions())
             .UseHeadless(new AvaloniaHeadlessPlatformOptions
             {
                 // Render real frames with Skia so tests can capture and compare pixels

@@ -1017,12 +1017,16 @@ public sealed class FormCommitTests
                 new GridLength(2),
                 new GridLength(23),
                 new GridLength(6),
-                new GridLength(70),
+                GridLength.Auto,
                 new GridLength(1, GridUnitType.Star),
-                new GridLength(56),
+                GridLength.Auto,
                 new GridLength(6),
                 new GridLength(23),
                 new GridLength(2));
+
+            // The Unstage and Stage columns keep the designer's 70 and 56 px as a minimum and grow with the text.
+            toolbarStaged.ColumnDefinitions[3].MinWidth.Should().Be(70);
+            toolbarStaged.ColumnDefinitions[5].MinWidth.Should().Be(56);
             Grid.GetColumn(form.FindControl<Button>("toolUnstageAllItem")!).Should().Be(1);
             Grid.GetColumn(form.FindControl<Button>("toolUnstageItem")!).Should().Be(3);
             Grid.GetColumn(form.FindControl<Button>("toolStageItem")!).Should().Be(5);
@@ -1084,9 +1088,10 @@ public sealed class FormCommitTests
                 "btnResetAllChanges",
                 "btnResetUnstagedChanges");
             new[] { "Commit", "CommitAndPush", "StashStaged", "btnResetAllChanges", "btnResetUnstagedChanges" }
-                .Select(name => form.FindControl<Button>(name)!.Width)
-                .Should().OnlyContain(width => width == 171);
-            form.FindControl<Button>("ResetSoft")!.Width.Should().Be(159);
+                .Select(name => form.FindControl<Button>(name)!)
+                .Should().OnlyContain(button => button.MinWidth == 171 && button.Bounds.Width == 171,
+                    "the designer's 171 px is the minimum width; the buttons stretch only when the font needs more room");
+            form.FindControl<Button>("ResetSoft")!.MinWidth.Should().Be(159);
             ToolTip.GetTip(form.FindControl<Button>("ResetSoft")!).Should().Be(
                 "Perform a soft reset to the previous commit; leaves working directory and index untouched");
             ToolTip.GetTip(form.FindControl<CheckBox>("StageInSuperproject")!).Should().Be(

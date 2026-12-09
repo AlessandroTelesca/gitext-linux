@@ -2,7 +2,7 @@
                          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                          xmlns:gitui="using:GitUI"
                          x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.FormChooseTranslation"
-                         Width="800"
+                         Width="632"
                          Height="539"
                          MinWidth="500"
                          MinHeight="360"
@@ -10,24 +10,27 @@
                          WindowStartupLocation="CenterScreen"
                          Background="{DynamicResource GitExtensionsKnownColorControlLightLightBrush}"
                          Title="Choose language">
-  <Grid Width="800"
+  <!-- The designer's 126x15 and 338x15 label bounds are minimums, so a wider font grows the labels and
+       their rows instead of cutting the descenders. The window is as wide as three flag tiles plus the
+       scroll bar, so no empty fourth column is left. -->
+  <Grid Width="632"
         Height="539"
         HorizontalAlignment="Left"
         VerticalAlignment="Top"
         ColumnDefinitions="12,*,12"
-        RowDefinitions="9,15,9,15,3,*,12">
+        RowDefinitions="9,Auto,9,Auto,3,*,12">
     <TextBlock x:Name="label1"
                Grid.Row="1"
                Grid.Column="1"
-               Width="126"
-               Height="15"
+               MinWidth="126"
+               MinHeight="15"
                HorizontalAlignment="Left"
                Text="Choose your language" />
     <TextBlock x:Name="label2"
                Grid.Row="3"
                Grid.Column="1"
-               Width="338"
-               Height="15"
+               MinWidth="338"
+               MinHeight="15"
                HorizontalAlignment="Left"
                Text="You can change the language at any time in the settings dialog"
                TextWrapping="Wrap" />

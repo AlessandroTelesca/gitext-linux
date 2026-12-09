@@ -542,11 +542,11 @@ public sealed class P61SettingsPagesTests
             ("gbCascadingMenu", new Avalonia.Rect(11, 80, 1480, 502)));
         AssertNativeLayout(
             new FormChooseTranslation(),
-            816,
+            648,
             578,
             ("label1", new Avalonia.Rect(12, 9, 126, 15)),
             ("label2", new Avalonia.Rect(12, 33, 338, 15)),
-            ("lvTranslations", new Avalonia.Rect(12, 51, 776, 476)));
+            ("lvTranslations", new Avalonia.Rect(12, 51, 608, 476)));
     }
 
     [AvaloniaTest]

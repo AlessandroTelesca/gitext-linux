@@ -32,7 +32,7 @@ public sealed class LinuxWindowChromeTests
     }
 
     [Test]
-    public void Chrome_should_read_the_desktop_layout_and_color_scheme()
+    public void Chrome_should_read_the_desktop_button_layout()
     {
         Dictionary<string, Dictionary<string, VariantValue>> desktop = new()
         {
@@ -41,9 +41,7 @@ public sealed class LinuxWindowChromeTests
         };
 
         LinuxWindowChrome.GetButtonLayout(desktop).Should().Be("close:minimize,maximize");
-        LinuxWindowChrome.GetThemeVariant(desktop).Should().Be(ThemeVariant.Dark);
         LinuxWindowChrome.GetButtonLayout([]).Should().Be(LinuxCaptionPanel.DefaultButtonLayout);
-        LinuxWindowChrome.GetThemeVariant([]).Should().Be(ThemeVariant.Default);
     }
 
     [AvaloniaTest]

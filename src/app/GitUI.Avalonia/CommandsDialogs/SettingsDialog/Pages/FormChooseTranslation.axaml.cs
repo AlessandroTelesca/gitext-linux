@@ -11,6 +11,27 @@ namespace GitUI.CommandsDialogs.SettingsDialog.Pages;
 
 public partial class FormChooseTranslation : GitExtensionsForm
 {
+    // Translation files named by language code carry no readable name of their own.
+    private static readonly Dictionary<string, string> _languageNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ar"] = "Arabic",
+        ["fa"] = "Persian",
+        ["fa_IR"] = "Persian (Iran)",
+        ["fi"] = "Finnish",
+        ["he"] = "Hebrew",
+        ["hr"] = "Croatian",
+        ["hu"] = "Hungarian",
+        ["no"] = "Norwegian",
+        ["sr"] = "Serbian",
+        ["sv"] = "Swedish",
+        ["th"] = "Thai",
+        ["th_TH"] = "Thai (Thailand)",
+        ["uk"] = "Ukrainian",
+        ["ur"] = "Urdu",
+        ["vi"] = "Vietnamese",
+        ["vi_VN"] = "Vietnamese (Vietnam)",
+    };
+
     private readonly List<Bitmap> _translationImages = [];
     private bool _translationsLoaded;
 
@@ -44,6 +65,13 @@ public partial class FormChooseTranslation : GitExtensionsForm
         base.OnClosed(e);
     }
 
+    /// <summary>Gets the name shown under a translation's flag; the translation itself stays the settings value.</summary>
+    internal static string GetDisplayName(string translation)
+        => _languageNames.TryGetValue(translation, out string? name) ? name : translation;
+
+    internal static string GetFlagPath(string translation)
+        => Path.Join(Translator.GetTranslationDir(), translation + ".gif");
+
     private void LoadTranslations()
     {
         if (_translationsLoaded)
@@ -73,7 +101,7 @@ public partial class FormChooseTranslation : GitExtensionsForm
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Top,
             };
-            string imagePath = Path.Join(Translator.GetTranslationDir(), translation + ".gif");
+            string imagePath = GetFlagPath(translation);
             if (File.Exists(imagePath))
             {
                 Bitmap image = new(imagePath);
@@ -82,7 +110,9 @@ public partial class FormChooseTranslation : GitExtensionsForm
                 {
                     Width = 150,
                     Height = 75,
-                    Stretch = Stretch.None,
+
+                    // The original image list scales every flag to 150x75.
+                    Stretch = Stretch.Fill,
                     Source = image,
                 };
             }
@@ -90,7 +120,7 @@ public partial class FormChooseTranslation : GitExtensionsForm
             content.Children.Add(imageHost);
             TextBlock label = new()
             {
-                Text = translation,
+                Text = GetDisplayName(translation),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             };
