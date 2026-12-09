@@ -837,6 +837,7 @@ public sealed class MainWindowMenuChromeTests
             Point origin = Title.TranslatePoint(default, Window)
                 ?? throw new AssertionException("The caption must render within its actual menu title.");
             SKColor foreground = ToSkColor(ResourceColor("GitExtensionsWindowTextBrush"));
+            SKColor titleBackground = pixels.GetPixel((int)origin.X + 1, (int)origin.Y + 1);
             int left = pixels.Width;
             int top = pixels.Height;
             int right = 0;
@@ -845,7 +846,7 @@ public sealed class MainWindowMenuChromeTests
             {
                 for (int x = (int)origin.X + 1; x < (int)(origin.X + Title.Bounds.Width) - 1; x++)
                 {
-                    if (pixels.GetPixel(x, y) == foreground)
+                    if (IsInk(pixels.GetPixel(x, y), foreground, titleBackground))
                     {
                         left = Math.Min(left, x);
                         top = Math.Min(top, y);
@@ -858,6 +859,14 @@ public sealed class MainWindowMenuChromeTests
             right.Should().BeGreaterThan(left, "the actual title frame must contain caption ink");
             return new SKRectI(left, top, right, bottom);
         }
+
+        // Antialiased text, such as the bundled Selawik, has no pixel equal to the pure text colour, so
+        // ink is any pixel closer to the text colour than to the title background.
+        private static bool IsInk(SKColor pixel, SKColor foreground, SKColor background)
+            => Distance(pixel, foreground) < Distance(pixel, background);
+
+        private static int Distance(SKColor first, SKColor second)
+            => Math.Abs(first.Red - second.Red) + Math.Abs(first.Green - second.Green) + Math.Abs(first.Blue - second.Blue);
 
         public SKBitmap CaptureOwner() => Capture(Window);
 

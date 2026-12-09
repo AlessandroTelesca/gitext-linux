@@ -11556,9 +11556,6 @@ public sealed class FormBrowseTests
                 Rect viewport = new(origin, textView.Bounds.Size);
                 viewport.Width.Should().BeGreaterThan(0);
                 viewport.Height.Should().BeGreaterThan(0);
-                AvaloniaEdit.Rendering.VisualLine header = textView.VisualLines.Single(line => line.FirstDocumentLine.LineNumber == 1);
-                SKColor editorBackground = ReadPixel(new Point(viewport.Right - 2,
-                    origin.Y + header.VisualTop - textView.ScrollOffset.Y + (header.Height / 2)));
                 foreach ((int offset, System.Drawing.Color sourceColor) in new[] { (removedOffset, removed), (addedOffset, added) })
                 {
                     int lineNumber = viewer.TextEditor.Document.GetLineByOffset(offset).LineNumber;
@@ -11576,7 +11573,7 @@ public sealed class FormBrowseTests
                     SKColor expected = new(sourceColor.R, sourceColor.G, sourceColor.B, sourceColor.A);
                     Enumerable.Range(firstPixel, lastPixel - firstPixel).Select(x => pixels.GetPixel(x, rowPixel))
                         .Should().Contain(expected, "the original paints the base Git color within the changed text alongside dimmed common spans");
-                    ReadPixel(blank).Should().Be(editorBackground, "the WinForms comparison leaves blank editor space beyond the changed text uncolored");
+                    ReadPixel(blank).Should().Be(expected, "the added and removed colour runs to the right edge of the row, beyond the changed text (D15)");
                 }
 
                 SKColor ReadPixel(Point point)

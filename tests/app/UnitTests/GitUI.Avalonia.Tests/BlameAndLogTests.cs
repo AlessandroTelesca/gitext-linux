@@ -210,7 +210,7 @@ public sealed class BlameAndLogTests
         form.CommandCacheItems.FontSize.Should().Be(12);
         form.LogOutput.FontSize.Should().Be(12);
         form.commandCacheOutput.FontSize.Should().Be(12);
-        string genericMonospace = OperatingSystem.IsWindows() ? "Courier New" : "DejaVu Sans Mono";
+        string genericMonospace = OperatingSystem.IsWindows() ? "Courier New" : "Cascadia Mono";
         form.LogItems.FontFamily.Name.Should().Be(genericMonospace);
         form.CommandCacheItems.FontFamily.Should().Be(form.LogItems.FontFamily);
         form.LogOutput.FontFamily.Should().Be(form.LogItems.FontFamily);

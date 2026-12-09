@@ -294,7 +294,7 @@ public sealed class BuildServerAutoDetectionColumnTests
                     cell.FontWeight.Should().Be(FontWeight.Normal);
                     cell.FontFamily.Name.Should().Be(OperatingSystem.IsWindows()
                         ? "Courier New"
-                        : OperatingSystem.IsMacOS() ? "Menlo" : "DejaVu Sans Mono");
+                        : OperatingSystem.IsMacOS() ? "Menlo" : "Cascadia Mono");
                 }
             }
 

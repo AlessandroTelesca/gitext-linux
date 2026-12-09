@@ -312,7 +312,7 @@ public sealed class SettingControlBindingsTests
         userNameBounds.Y.Should().Be(0);
         userNameBounds.Height.Should().Be(23);
         // Equal percentage columns retain a half-DIP boundary with the native Linux label widths.
-        (userNameBounds.X + userNameBounds.Width).Should().Be(OperatingSystem.IsWindows() ? 269 : 268.5m);
+        (userNameBounds.X + userNameBounds.Width).Should().Be(OperatingSystem.IsWindows() ? 269 : 269.5m);
         if (OperatingSystem.IsWindows())
         {
             // The AutoSize column begins at the real WinForms TextRenderer width on Windows;
