@@ -1961,28 +1961,43 @@ public sealed partial class GitModule : IGitModule
         return shouldRescanChanges;
     }
 
-    public async Task<bool> AddInteractiveAsync(GitItemStatus file)
+    /// <summary>
+    ///  Runs a command in the user's terminal emulator in the given working directory and completes when the user is done.
+    ///  Used on platforms without a console window for git's interactive prompts (<c>git add -p</c>, <c>git checkout -p</c>).
+    ///  The arguments are the program and its arguments (no shell quoting); the result is the exit code of the program.
+    ///  Left unset by default; the application host registers its terminal launcher.
+    /// </summary>
+    public static Func<string, IReadOnlyList<string>, CancellationToken, Task<int>>? InteractiveTerminalRunner { get; set; }
+
+    public Task<bool> AddInteractiveAsync(GitItemStatus file)
+        => RunInteractiveAsync(file, "add", "--patch");
+
+    public Task<bool> ResetInteractiveAsync(GitItemStatus file)
+        => RunInteractiveAsync(file, "checkout", "-p");
+
+    private async Task<bool> RunInteractiveAsync(GitItemStatus file, string command, string option)
     {
-        GitArgumentBuilder args = new("add")
+        if (OperatingSystem.IsWindows())
         {
-            "--patch",
-            file.Name.Quote()
-        };
+            GitArgumentBuilder args = new(command)
+            {
+                option,
+                file.Name.Quote()
+            };
 
-        using IProcess process = GitExecutable.Start(args, createWindow: true);
-        return await process.WaitForExitAsync() == 0;
-    }
+            using IProcess process = GitExecutable.Start(args, createWindow: true);
+            return await process.WaitForExitAsync() == 0;
+        }
 
-    public async Task<bool> ResetInteractiveAsync(GitItemStatus file)
-    {
-        GitArgumentBuilder args = new("checkout")
-        {
-            "-p",
-            file.Name.Quote()
-        };
+        // There is no console window to attach git's interactive prompt to, so run it in the user's terminal emulator.
+        Func<string, IReadOnlyList<string>, CancellationToken, Task<int>> runner = InteractiveTerminalRunner
+            ?? throw new InteractiveTerminalUnavailableException(
+                $"Running 'git {command} {option}' needs a terminal emulator, but no terminal launcher is available in this host.");
 
-        using IProcess process = GitExecutable.Start(args, createWindow: true);
-        return await process.WaitForExitAsync() == 0;
+        List<string> commandLine = [GitExecutable.Command];
+        commandLine.AddRange(GitExecutable.PrefixArguments.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        commandLine.AddRange([command, option, "--", file.Name]);
+        return await runner(GitExecutable.WorkingDir, commandLine, CancellationToken.None) == 0;
     }
 
     private static void UpdateIndex(StreamWriter inputWriter, string? filename)
@@ -4251,5 +4266,22 @@ public sealed partial class GitModule : IGitModule
 
         public static string GetAvailableFileName(string basePath, Func<string, bool> fileExists)
             => GitModule.GetAvailableFileName(basePath, fileExists);
+    }
+}
+
+/// <summary>
+///  The user's terminal emulator needed for an interactive Git command is missing or could not be started.
+///  The message is meant to be shown to the user as is.
+/// </summary>
+public sealed class InteractiveTerminalUnavailableException : Exception
+{
+    public InteractiveTerminalUnavailableException(string message)
+        : base(message)
+    {
+    }
+
+    public InteractiveTerminalUnavailableException(string message, Exception innerException)
+        : base(message, innerException)
+    {
     }
 }

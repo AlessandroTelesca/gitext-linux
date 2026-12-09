@@ -1722,6 +1722,12 @@ public partial class FileViewer : GitModuleControl
     }
 
     /// <summary>
+    /// A new file that is not in the index (no blob yet) has no tree id: PatchManager must then build a "new file" patch.
+    /// </summary>
+    private static string? TreeGuidOrNull(ObjectId blobId)
+        => blobId.IsZero ? null : blobId.ToString();
+
+    /// <summary>
     /// Use implementation matching the current viewItem.
     /// </summary>
     private bool StageSelectedLines()
@@ -1802,7 +1808,7 @@ public partial class FileViewer : GitModuleControl
                 Encoding,
                 reset: false,
                 filePreamble,
-                itemBlobId.ToString());
+                TreeGuidOrNull(itemBlobId));
         }
         else
         {
@@ -1881,7 +1887,7 @@ public partial class FileViewer : GitModuleControl
                 encoding,
                 reset: true,
                 filePreamble,
-                itemBlobId.ToString());
+                TreeGuidOrNull(itemBlobId));
         }
         else if (currentItemStaged)
         {
@@ -1952,7 +1958,7 @@ public partial class FileViewer : GitModuleControl
                 Encoding,
                 reset: reverse,
                 filePreamble,
-                itemBlobId.ToString());
+                TreeGuidOrNull(itemBlobId));
         }
         else if (!reverse)
         {

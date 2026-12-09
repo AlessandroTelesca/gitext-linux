@@ -47,7 +47,11 @@ public static class ServiceContainerRegistry
         serviceContainer.AddService<IHotkeySettingsManager>(hotkeySettingsManager);
         serviceContainer.AddService<IOutputHistoryProvider>(outputHistoryModel);
         serviceContainer.AddService<IOutputHistoryRecorder>(outputHistoryModel);
-        serviceContainer.AddService<ITerminalLauncher>(new TerminalLauncher());
+        TerminalLauncher terminalLauncher = new();
+        serviceContainer.AddService<ITerminalLauncher>(terminalLauncher);
+
+        // git add -p and git checkout -p need a terminal; Linux has no console window to attach them to.
+        GitModule.InteractiveTerminalRunner = terminalLauncher.RunCommandAsync;
 
         // The Linux conflict exporter resolves the selected path through the XDG portal.
 

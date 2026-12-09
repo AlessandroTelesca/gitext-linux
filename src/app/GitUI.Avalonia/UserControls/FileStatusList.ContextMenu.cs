@@ -734,8 +734,22 @@ partial class FileStatusList
         CancellationToken token = _interactiveAddResetChunkSequence.Next();
         ThreadHelper.FileAndForget(async () =>
         {
-            await Module.AddInteractiveAsync(item);
+            InteractiveTerminalUnavailableException? failure = null;
+            try
+            {
+                await Module.AddInteractiveAsync(item);
+            }
+            catch (InteractiveTerminalUnavailableException ex)
+            {
+                failure = ex;
+            }
+
             await this.SwitchToMainThreadAsync(token);
+            if (failure is not null)
+            {
+                MessageBoxes.ShowError(GetOwner(), failure.Message, TranslatedStrings.Error);
+            }
+
             RequestRefresh();
         });
     }
@@ -1001,8 +1015,22 @@ partial class FileStatusList
         CancellationToken token = _interactiveAddResetChunkSequence.Next();
         ThreadHelper.FileAndForget(async () =>
         {
-            await Module.ResetInteractiveAsync(item);
+            InteractiveTerminalUnavailableException? failure = null;
+            try
+            {
+                await Module.ResetInteractiveAsync(item);
+            }
+            catch (InteractiveTerminalUnavailableException ex)
+            {
+                failure = ex;
+            }
+
             await this.SwitchToMainThreadAsync(token);
+            if (failure is not null)
+            {
+                MessageBoxes.ShowError(GetOwner(), failure.Message, TranslatedStrings.Error);
+            }
+
             RequestRefresh();
         });
     }
