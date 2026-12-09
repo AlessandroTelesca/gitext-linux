@@ -407,8 +407,16 @@ public sealed class RevisionGridContextSourceActionTests
             using GitModuleTestHelper repository = new(nameof(RevisionGridContextSourceActionTests));
             repository.Module.SetSetting("commit.gpgsign", "false");
             repository.Module.SetSetting("core.editor", "true");
-            repository.Module.GitExecutable.RunCommand("commit --allow-empty -qm parent").Should().BeTrue();
-            repository.Module.GitExecutable.RunCommand("commit --allow-empty -qm selected").Should().BeTrue();
+
+            // Some Git versions (2.47) refuse to reword an empty commit and then leave the process dialog open for the user,
+            // which would block this test forever, so each commit carries a change.
+            foreach (string message in new[] { "parent", "selected" })
+            {
+                File.WriteAllText(Path.Combine(repository.Module.WorkingDir, message + ".txt"), message);
+                repository.Module.GitExecutable.RunCommand("add .").Should().BeTrue();
+                repository.Module.GitExecutable.RunCommand("commit -qm " + message).Should().BeTrue();
+            }
+
             using ServiceContainer services = new();
             GitExtensions.ServiceContainerRegistry.RegisterServices(services);
             using GridFixture fixture = new(bare: false, revisions: [repository.Module.GetRevision()], module: repository.Module);
@@ -421,6 +429,10 @@ public sealed class RevisionGridContextSourceActionTests
                 {
                     editor = process.ProcessEnvVariables["GIT_SEQUENCE_EDITOR"];
                     process.Closed += (_, _) => succeeded = !process.ErrorOccurred();
+
+                    // A failed rebase leaves the modal dialog open for the user; close it so the failure is reported instead of hanging.
+                    IDisposable watchdog = DispatcherTimer.RunOnce(() => process.Close(), TimeSpan.FromSeconds(60));
+                    process.Closed += (_, _) => watchdog.Dispose();
                 }
             });
 
