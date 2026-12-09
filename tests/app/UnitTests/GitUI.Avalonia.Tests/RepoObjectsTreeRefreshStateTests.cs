@@ -309,7 +309,7 @@ public sealed class RepoObjectsTreeRefreshStateTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestDirectory.Delete(directory);
         }
     }
 }

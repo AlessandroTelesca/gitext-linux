@@ -45,9 +45,10 @@ public sealed class PortableSequenceEditorTests
             using GitModuleTestHelper repository = new(nameof(PortableSequenceEditorTests));
             GitModule module = repository.Module;
             module.SetSetting("commit.gpgsign", "false");
-            module.GitExecutable.RunCommand("commit --allow-empty -qm first").Should().BeTrue();
+            // Some Git versions (2.47) refuse to reword an empty commit ("would make it empty"), so each commit carries a change.
+            CommitFile(module, "first");
             string first = module.GitExecutable.GetOutput("rev-parse HEAD").Trim();
-            module.GitExecutable.RunCommand("commit --allow-empty -qm second").Should().BeTrue();
+            CommitFile(module, "second");
             string second = module.GitExecutable.GetOutput("rev-parse HEAD").Trim();
 
             ExecutionResult result = await module.GitExecutable.ExecuteAsync("rebase --interactive --root", throwOnErrorExit: false);
@@ -81,5 +82,12 @@ public sealed class PortableSequenceEditorTests
             ThreadHelper.JoinableTaskContext = previousContext!;
             TestDirectory.Delete(root);
         }
+    }
+
+    private static void CommitFile(GitModule module, string message)
+    {
+        File.WriteAllText(Path.Combine(module.WorkingDir, message + ".txt"), message);
+        module.GitExecutable.RunCommand("add .").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit -qm " + message).Should().BeTrue();
     }
 }

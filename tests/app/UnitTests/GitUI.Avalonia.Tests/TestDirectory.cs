@@ -9,6 +9,9 @@ internal static class TestDirectory
             return;
         }
 
+        // Before the directory goes, so the watchers on it can still be closed (see SettingsWatcherRelease).
+        SettingsWatcherRelease.DisposeCachesUnder(path);
+
         if (!OperatingSystem.IsWindows())
         {
             Directory.Delete(path, recursive: true);

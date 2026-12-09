@@ -666,7 +666,7 @@ public sealed class GraphNativeMatrixTests
         }
         finally
         {
-            Directory.Delete(root, recursive: true);
+            TestDirectory.Delete(root);
         }
     }
 

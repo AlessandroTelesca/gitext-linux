@@ -451,6 +451,7 @@ public sealed class HotkeyTests
         finally
         {
             form.Close();
+            ((IDisposable)form).Dispose();
         }
     }
 
@@ -472,6 +473,7 @@ public sealed class HotkeyTests
         finally
         {
             form.Close();
+            ((IDisposable)form).Dispose();
         }
     }
 
@@ -563,6 +565,7 @@ public sealed class HotkeyTests
         finally
         {
             form.Close();
+            ((IDisposable)form).Dispose();
         }
 
         static string? GetTooltipText(Control control)
@@ -651,6 +654,7 @@ public sealed class HotkeyTests
         finally
         {
             form.Close();
+            ((IDisposable)form).Dispose();
             AppSettings.ShowAheadBehindData.Value = showAheadBehindData;
             WinFormsShims.ShimHost.MessageBoxHost = messageBoxHost!;
         }
@@ -696,6 +700,7 @@ public sealed class HotkeyTests
         finally
         {
             form.Close();
+            ((IDisposable)form).Dispose();
         }
     }
 
@@ -738,6 +743,7 @@ public sealed class HotkeyTests
         finally
         {
             form.Close();
+            ((IDisposable)form).Dispose();
         }
     }
 
@@ -850,6 +856,7 @@ public sealed class HotkeyTests
         {
             AppSettings.ShowRemoteBranches.Value = originalShowRemoteBranches;
             form.Close();
+            ((IDisposable)form).Dispose();
         }
     }
 
@@ -908,6 +915,7 @@ public sealed class HotkeyTests
         finally
         {
             form.Close();
+            ((IDisposable)form).Dispose();
         }
     }
 
@@ -990,6 +998,7 @@ public sealed class HotkeyTests
             finally
             {
                 form.Close();
+                ((IDisposable)form).Dispose();
             }
         }
         finally
@@ -1023,6 +1032,7 @@ public sealed class HotkeyTests
         {
             AppSettings.ShowRemoteBranches.Value = originalShowRemoteBranches;
             form.Close();
+            ((IDisposable)form).Dispose();
         }
     }
 
@@ -1040,6 +1050,7 @@ public sealed class HotkeyTests
         finally
         {
             form.Close();
+            ((IDisposable)form).Dispose();
         }
     }
 
@@ -1112,6 +1123,7 @@ public sealed class HotkeyTests
 
             stageInvocations.Should().Be(1);
             form.Close();
+            ((IDisposable)form).Dispose();
         }
     }
 
@@ -1134,6 +1146,7 @@ public sealed class HotkeyTests
         finally
         {
             form.Close();
+            ((IDisposable)form).Dispose();
         }
     }
 
@@ -1144,6 +1157,7 @@ public sealed class HotkeyTests
         commands.BrowseRepo.Should().BeSameAs(form);
         form.Show();
         form.Close();
+        ((IDisposable)form).Dispose();
         commands.BrowseRepo.Should().BeNull();
     }
 

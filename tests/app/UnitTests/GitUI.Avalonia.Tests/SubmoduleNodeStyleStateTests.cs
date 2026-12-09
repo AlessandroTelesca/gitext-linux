@@ -260,7 +260,7 @@ public sealed class SubmoduleNodeStyleStateTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestDirectory.Delete(directory);
         }
     }
 

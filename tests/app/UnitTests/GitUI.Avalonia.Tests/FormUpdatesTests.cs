@@ -217,7 +217,7 @@ public sealed class FormUpdatesTests
         {
             AppSettings.CheckForUpdates.Value = originalCheckForUpdates;
             AppSettings.LastUpdateCheck = originalLastUpdateCheck;
-            Directory.Delete(workingDirectory, recursive: true);
+            TestDirectory.Delete(workingDirectory);
         }
     }
 

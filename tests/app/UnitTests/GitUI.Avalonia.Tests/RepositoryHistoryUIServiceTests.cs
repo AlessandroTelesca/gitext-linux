@@ -160,7 +160,7 @@ public sealed class RepositoryHistoryUIServiceTests
         }
         finally
         {
-            Directory.Delete(path, recursive: true);
+            TestDirectory.Delete(path);
         }
     }
 
@@ -477,7 +477,7 @@ public sealed class RepositoryHistoryUIServiceTests
         finally
         {
             GitExtensionsProcess.StartForTesting = previousStart;
-            Directory.Delete(path, recursive: true);
+            TestDirectory.Delete(path);
         }
     }
 

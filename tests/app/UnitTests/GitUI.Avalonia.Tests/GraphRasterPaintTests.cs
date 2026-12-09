@@ -567,7 +567,7 @@ public sealed class GraphRasterPaintTests
         }
         finally
         {
-            Directory.Delete(root, recursive: true);
+            TestDirectory.Delete(root);
         }
     }
 

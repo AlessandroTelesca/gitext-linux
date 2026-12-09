@@ -83,7 +83,7 @@ public sealed class LinuxLauncherShellTests
         TaskbarManager.TestAccessor.Shell = _previousShell;
         ApplicationForms.TestAccessor.Handle = _previousHandle;
         _settingsScope.Dispose();
-        Directory.Delete(_directory, recursive: true);
+        TestDirectory.Delete(_directory);
     }
 
     [AvaloniaTest]

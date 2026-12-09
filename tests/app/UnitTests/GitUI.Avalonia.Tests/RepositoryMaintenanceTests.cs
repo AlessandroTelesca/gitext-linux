@@ -1014,7 +1014,7 @@ public sealed class RepositoryMaintenanceTests
         form.GetTestAccessor().Editor.Should().NotBeNull();
 
         form.Close();
-        Directory.Delete(root, recursive: true);
+        TestDirectory.Delete(root);
     }
 
     [AvaloniaTest]
@@ -1189,7 +1189,7 @@ public sealed class RepositoryMaintenanceTests
         File.ReadAllText(sparseFile).Should().Be($"/*{Environment.NewLine}#/src{Environment.NewLine}#existing");
         module.Received(1).SetSetting(FormSparseWorkingCopyViewModel.SettingCoreSparseCheckout, "false");
         model.IsWithUnsavedChanges().Should().BeFalse();
-        Directory.Delete(root, recursive: true);
+        TestDirectory.Delete(root);
     }
 
     private static void AssertBounds(Control? control, double x, double y, double width, double height)

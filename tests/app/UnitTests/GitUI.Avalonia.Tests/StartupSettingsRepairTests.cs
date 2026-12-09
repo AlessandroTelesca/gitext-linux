@@ -126,7 +126,7 @@ public sealed class StartupSettingsRepairTests
 
         public void Dispose()
         {
-            Directory.Delete(Root, recursive: true);
+            TestDirectory.Delete(Root);
         }
     }
 }

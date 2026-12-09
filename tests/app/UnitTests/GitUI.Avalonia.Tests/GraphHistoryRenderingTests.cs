@@ -118,6 +118,7 @@ public sealed class GraphHistoryRenderingTests
         finally
         {
             window.Close();
+            ((IDisposable)grid).Dispose();
             grid.CancelBackgroundTasks();
         }
 
@@ -208,6 +209,7 @@ public sealed class GraphHistoryRenderingTests
         finally
         {
             window.Close();
+            ((IDisposable)grid).Dispose();
             grid.CancelBackgroundTasks();
         }
 
@@ -344,6 +346,7 @@ public sealed class GraphHistoryRenderingTests
         {
             grid.CancelBackgroundTasks();
             window.Close();
+            ((IDisposable)grid).Dispose();
             Dispatcher.UIThread.RunJobs();
             using CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(10));
             await ThreadHelper.JoinPendingOperationsAsync(cancellation.Token);
@@ -470,6 +473,7 @@ public sealed class GraphHistoryRenderingTests
             // their repository and joinable context are still available.
             grid?.GetNativeTestAccessor().SetRevisions([]);
             window?.Close();
+            (grid as IDisposable)?.Dispose();
             Dispatcher.UIThread.RunJobs();
             using CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(10));
             await ThreadHelper.JoinPendingOperationsAsync(cancellation.Token);

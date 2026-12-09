@@ -96,7 +96,7 @@ public sealed class RuntimeFontProbeTests
         }
         finally
         {
-            Directory.Delete(temporaryDirectory, recursive: true);
+            TestDirectory.Delete(temporaryDirectory);
         }
     }
 

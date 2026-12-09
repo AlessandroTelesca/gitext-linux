@@ -831,7 +831,7 @@ public sealed class SettingsDialogTests
             Environment.SetEnvironmentVariable("GIT_CONFIG_GLOBAL", originalGlobalConfig);
             Environment.SetEnvironmentVariable("HOME", originalHome);
             Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", originalXdgConfig);
-            Directory.Delete(temporaryDirectory, recursive: true);
+            TestDirectory.Delete(temporaryDirectory);
         }
     }
 
@@ -863,7 +863,7 @@ public sealed class SettingsDialogTests
             AppSettings.CustomHomeDir.Value = originalCustomHome;
             AppSettings.UserProfileHomeDir.Value = originalUserProfileHome;
             Environment.SetEnvironmentVariable("HOME", originalHome);
-            Directory.Delete(temporaryDirectory, recursive: true);
+            TestDirectory.Delete(temporaryDirectory);
         }
     }
 
