@@ -1,11 +1,16 @@
 using System.Reflection;
+using CommonTestUtils;
 using GitCommands.Settings;
 using GitCommands.Utils;
+using NUnit.Framework.Interfaces;
+
+[assembly: Epilogue]
+[assembly: GitExtensionsTests.ReleaseRepositorySettings]
 
 namespace GitExtensionsTests;
 
 /// <summary>
-/// Stops the settings-file watchers under a directory before a test deletes it.
+/// Stops the settings-file watchers of repositories before their directories are deleted.
 /// </summary>
 /// <remarks>
 /// Every repository a test opens creates cached settings files (<see cref="FileSettingsCache"/>), each with a
@@ -23,31 +28,82 @@ internal static class SettingsWatcherRelease
     private static readonly FieldInfo CacheLock = typeof(WeakRefCache).GetField("_weakMapLock", BindingFlags.Instance | BindingFlags.NonPublic)
         ?? throw new MissingFieldException(nameof(WeakRefCache), "_weakMapLock");
 
+    /// <summary>Disposes the cached settings files inside <paramref name="directory"/>, before the test deletes it.</summary>
     public static void DisposeCachesUnder(string directory)
     {
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         string prefix = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        Dispose(GetCaches().Where(cache => Path.GetFullPath(cache.SettingsFilePath).StartsWith(prefix, StringComparison.Ordinal)));
+    }
+
+    internal static HashSet<FileSettingsCache> Snapshot() => [.. GetCaches()];
+
+    /// <summary>
+    /// Disposes the settings files of repositories created since <paramref name="before"/>. Repository settings live in a
+    /// <c>.git</c> directory or next to one; the shared application settings do not and stay untouched.
+    /// </summary>
+    internal static void DisposeRepositoryCachesCreatedSince(HashSet<FileSettingsCache> before)
+        => Dispose(GetCaches().Where(cache => !before.Contains(cache) && IsRepositorySettingsFile(cache.SettingsFilePath)));
+
+    private static bool IsRepositorySettingsFile(string settingsFilePath)
+    {
+        string? directory = Path.GetDirectoryName(settingsFilePath);
+        return directory is not null
+            && (Path.GetFileName(directory) == ".git" || Directory.Exists(Path.Combine(directory, ".git")));
+    }
+
+    private static List<FileSettingsCache> GetCaches()
+    {
         List<FileSettingsCache> caches = [];
         Lock gate = (Lock)CacheLock.GetValue(WeakRefCache.Default)!;
         using (gate.EnterScope())
         {
             foreach (WeakReference reference in ((Dictionary<string, WeakReference>)CacheMap.GetValue(WeakRefCache.Default)!).Values)
             {
-                if (reference.Target is FileSettingsCache cache
-                    && Path.GetFullPath(cache.SettingsFilePath).StartsWith(prefix, StringComparison.Ordinal))
+                if (reference.Target is FileSettingsCache cache)
                 {
                     caches.Add(cache);
                 }
             }
         }
 
-        foreach (FileSettingsCache cache in caches)
+        return caches;
+    }
+
+    private static void Dispose(IEnumerable<FileSettingsCache> caches)
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        foreach (FileSettingsCache cache in caches.ToArray())
         {
             cache.Dispose();
         }
+    }
+}
+
+/// <summary>
+/// Releases the settings watchers of the repositories a test created, before <see cref="GitModuleTestHelper"/> deletes them.
+/// </summary>
+/// <remarks>
+/// <see cref="GitModuleTestHelper"/> disposes only the top-level settings of its module and then deletes the directory in
+/// the background; the other settings files of the repository would leak their inotify instances. The action is
+/// registered with <see cref="Epilogue"/> when the test starts, so it runs before the cleanup the helper registers
+/// while the test runs. Tests run one at a time, so no other test uses these repositories.
+/// </remarks>
+[AttributeUsage(AttributeTargets.Assembly)]
+public sealed class ReleaseRepositorySettingsAttribute : Attribute, ITestAction
+{
+    public ActionTargets Targets => ActionTargets.Test;
+
+    public void BeforeTest(ITest test)
+    {
+        HashSet<FileSettingsCache> before = SettingsWatcherRelease.Snapshot();
+        Epilogue.RegisterAfterTestAction(() => SettingsWatcherRelease.DisposeRepositoryCachesCreatedSince(before));
+    }
+
+    public void AfterTest(ITest test)
+    {
     }
 }
