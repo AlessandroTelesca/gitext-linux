@@ -168,7 +168,7 @@ internal sealed class SubmoduleNode : Node
             {
                 // Prefer submodule status, shows ahead/behind
                 return SubmoduleResources.GetSubmoduleStatusText(
-                    new GitModule(UICommands.GetRequiredService<IGitExecutorProvider>(), Info.Path),
+                    UICommands.Module.GetSubmodule(Info.Path),
                     Info.Detailed.RawStatus,
                     moduleIsParent: false,
                     limitOutput: true);
@@ -182,7 +182,7 @@ internal sealed class SubmoduleNode : Node
             }
 
             return SubmoduleResources.GetSubmoduleText(
-                new GitModule(UICommands.GetRequiredService<IGitExecutorProvider>(), "."),
+                UICommands.Module,
                 Info.Path,
                 hash: string.Empty);
         }, token);

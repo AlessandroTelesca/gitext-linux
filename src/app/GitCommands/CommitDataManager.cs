@@ -59,16 +59,28 @@ public sealed class CommitDataManager : ICommitDataManager
 
     public void InitiateDelayedLoadingOfDetails(GitRevision revision)
     {
+        if (!NeedsDetails(revision))
+        {
+            return;
+        }
+
         CancellationToken cancellationToken = _cancellationTokenSequence.Next();
         ThreadHelper.FileAndForget(async () =>
         {
             const int millisecondsDelayBetweenSubsequentDetailLoading = 100;
             await Task.Delay(millisecondsDelayBetweenSubsequentDetailLoading, cancellationToken);
-            if (revision.Notes is null || revision.Body is null)
+            if (NeedsDetails(revision))
             {
                 UpdateBodyAndNotes(revision);
             }
         });
+
+        // The Notes of the revisions are not read with the log if they are not shown (see RevisionGridControl), so they
+        // stay "not loaded" forever. Do not start a git process per revision to look them up: nothing displays them.
+        // If the settings are changed, the notes are requested again when the revision is painted the next time.
+        static bool NeedsDetails(GitRevision revision)
+            => revision.Body is null
+               || (revision.Notes is null && (AppSettings.ShowGitNotes || AppSettings.ShowGitNotesColumn));
     }
 
     public void UpdateBodyAndNotes(GitRevision revision)

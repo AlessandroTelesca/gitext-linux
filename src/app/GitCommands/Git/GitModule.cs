@@ -49,6 +49,16 @@ public sealed partial class GitModule : IGitModule
     private FrozenDictionary<string, Color>? _remoteColors;
     private int _remoteColorsVersion;
 
+    // The names of the remotes are asked by several parts of the window while a repository is loaded (colors, build server, ...).
+    // They are kept while the config files are the same (see GetSettledStamp), and reset together with the git settings.
+    private readonly Lock _remoteNamesLock = new();
+    private string[]? _remoteNames;
+    private string? _remoteNamesStamp;
+    private int _remoteNamesVersion;
+
+    private string? _conflictsIndexStamp;
+    private bool _hasConflicts;
+
     // Parse lines of format:
     //
     // 69a7c7a40230346778e7eebed809773a6bc45268 refs/heads/master
@@ -303,8 +313,19 @@ public sealed partial class GitModule : IGitModule
 
     public void InvalidateGitSettings()
     {
+        InvalidateRemoteNames();
         EffectiveGitConfigSettings.Invalidate();
         LocalGitConfigSettings.Invalidate();
+    }
+
+    private void InvalidateRemoteNames()
+    {
+        lock (_lock)
+        {
+            _remoteNames = null;
+            _remoteNamesStamp = null;
+            _remoteNamesVersion++;
+        }
     }
 
     /// <summary>
@@ -391,14 +412,18 @@ public sealed partial class GitModule : IGitModule
             {
                 if (_gitCommonDirectory is null)
                 {
-                    GitArgumentBuilder args = new("rev-parse") { "--git-common-dir" };
-                    ExecutionResult result = GitExecutable.Execute(args, throwOnErrorExit: false);
-
-                    string dir = GetWindowsPath(result.StandardOutput).Trim();
-
-                    if (!result.ExitedSuccessfully || dir == ".git" || dir == "." || !Directory.Exists(dir))
+                    // The property is used while the window is created, do not wait for a git process if the files tell the same.
+                    if (TryResolveGitCommonDirectory(_executor.GetGitDirectory()) is not string dir)
                     {
-                        dir = _executor.GetGitDirectory();
+                        GitArgumentBuilder args = new("rev-parse") { "--git-common-dir" };
+                        ExecutionResult result = GitExecutable.Execute(args, throwOnErrorExit: false);
+
+                        dir = GetWindowsPath(result.StandardOutput).Trim();
+
+                        if (!result.ExitedSuccessfully || dir == ".git" || dir == "." || !Directory.Exists(dir))
+                        {
+                            dir = _executor.GetGitDirectory();
+                        }
                     }
 
                     _gitCommonDirectory = dir;
@@ -406,6 +431,41 @@ public sealed partial class GitModule : IGitModule
             }
 
             return _gitCommonDirectory;
+        }
+    }
+
+    /// <summary>
+    ///  Reads the common directory like "git rev-parse --git-common-dir": it is the git directory itself unless the git directory
+    ///  of a linked worktree refers to the one of the main worktree in its "commondir" file.
+    /// </summary>
+    /// <returns>The directory, or <see langword="null"/> if it cannot be told from the files.</returns>
+    private static string? TryResolveGitCommonDirectory(string gitDirectory)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(gitDirectory) || !Directory.Exists(gitDirectory))
+            {
+                return null;
+            }
+
+            string commonDirFile = Path.Join(gitDirectory, "commondir");
+            if (!File.Exists(commonDirFile))
+            {
+                return gitDirectory;
+            }
+
+            string target = File.ReadAllText(commonDirFile).Trim();
+            if (target.Length == 0)
+            {
+                return null;
+            }
+
+            string commonDirectory = Path.GetFullPath(target, gitDirectory);
+            return Directory.Exists(commonDirectory) ? commonDirectory : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
         }
     }
 
@@ -516,6 +576,23 @@ public sealed partial class GitModule : IGitModule
 
     public bool InTheMiddleOfConflictedMerge(bool throwOnErrorExit = true)
     {
+        // The conflicts are stored in the index only. The window asks whenever it is activated, so the answer is kept
+        // while the index file is the same. Git replaces the index file whenever it changes it.
+        string gitDirectory = _executor.GetGitDirectory();
+        string? indexStamp = string.IsNullOrEmpty(gitDirectory) || Environment.GetEnvironmentVariable("GIT_INDEX_FILE") is not null
+            ? null
+            : GetSettledStamp(Path.Join(gitDirectory, "index"));
+        if (indexStamp is not null)
+        {
+            lock (_lock)
+            {
+                if (_conflictsIndexStamp == indexStamp)
+                {
+                    return _hasConflicts;
+                }
+            }
+        }
+
         GitArgumentBuilder args = new("ls-files")
         {
             "-z",
@@ -524,7 +601,103 @@ public sealed partial class GitModule : IGitModule
 
         // Do not report errors for commands called in the background
         ExecutionResult result = GitExecutable.Execute(args, throwOnErrorExit: throwOnErrorExit);
-        return result.ExitedSuccessfully && !string.IsNullOrEmpty(result.StandardOutput);
+        bool hasConflicts = result.ExitedSuccessfully && !string.IsNullOrEmpty(result.StandardOutput);
+        if (indexStamp is not null && result.ExitedSuccessfully)
+        {
+            // The stamp is taken before git is run: if the index changed in between, the next call asks again.
+            lock (_lock)
+            {
+                _conflictsIndexStamp = indexStamp;
+                _hasConflicts = hasConflicts;
+            }
+        }
+
+        return hasConflicts;
+    }
+
+    /// <summary>
+    ///  Gets a value which changes whenever one of the files (or directories) changes, or <see langword="null"/> if it is not known
+    ///  to identify their contents: one was written only moments ago (the timestamp may be as coarse as two seconds, so a second write
+    ///  could look the same).
+    ///  <br/>Git replaces the files it changes instead of writing into them.
+    /// </summary>
+    private static string? GetSettledStamp(params IEnumerable<string> paths)
+    {
+        try
+        {
+            StringBuilder stamp = new();
+            DateTime now = DateTime.UtcNow;
+            foreach (string path in paths)
+            {
+                FileSystemInfo info = Directory.Exists(path) ? new DirectoryInfo(path) : new FileInfo(path);
+                if (!info.Exists)
+                {
+                    stamp.Append("-;");
+                    continue;
+                }
+
+                if (now - info.LastWriteTimeUtc < TimeSpan.FromSeconds(3))
+                {
+                    return null;
+                }
+
+                stamp.Append(info.LastWriteTimeUtc.Ticks).Append(':').Append(info is FileInfo file ? file.Length : 0).Append(';');
+            }
+
+            return stamp.ToString();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    ///  The files which define the remotes: the config of the repository, the global config of the user, and the legacy "remotes" directory.
+    ///  Files which are included by the config are not covered, a change is noticed when the git settings are invalidated.
+    /// </summary>
+    private string? GetSettledConfigStamp()
+    {
+        string commonDirectory = GitCommonDirectory;
+        string gitDirectory = _executor.GetGitDirectory();
+        if (string.IsNullOrEmpty(commonDirectory) || string.IsNullOrEmpty(gitDirectory))
+        {
+            return null;
+        }
+
+        // Settings given on the command line or in the environment are not in a file.
+        if (Environment.GetEnvironmentVariable("GIT_CONFIG") is not null
+            || Environment.GetEnvironmentVariable("GIT_CONFIG_COUNT") is not null
+            || Environment.GetEnvironmentVariable("GIT_CONFIG_PARAMETERS") is not null)
+        {
+            return null;
+        }
+
+        List<string> paths =
+        [
+            Path.Join(commonDirectory, "config"),
+            Path.Join(gitDirectory, "config.worktree"),
+            Path.Join(commonDirectory, "remotes")
+        ];
+
+        if (Environment.GetEnvironmentVariable("GIT_CONFIG_GLOBAL") is { Length: > 0 } globalConfig)
+        {
+            paths.Add(globalConfig);
+        }
+        else
+        {
+            string home = Environment.GetEnvironmentVariable("HOME") ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            string xdg = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is { Length: > 0 } xdgHome ? xdgHome : Path.Join(home, ".config");
+            paths.Add(Path.Join(home, ".gitconfig"));
+            paths.Add(Path.Join(xdg, "git", "config"));
+        }
+
+        if (Environment.GetEnvironmentVariable("GIT_CONFIG_SYSTEM") is { Length: > 0 } systemConfig)
+        {
+            paths.Add(systemConfig);
+        }
+
+        return GetSettledStamp(paths);
     }
 
     public bool HandleConflictSelectSide(string fileName, string side, out string errorMessage)
@@ -1202,7 +1375,20 @@ public sealed partial class GitModule : IGitModule
 
     public IGitModule GetSubmodule(string? localPath)
     {
-        return new GitModule(_executorProvider, GetSubmoduleFullPath(localPath));
+        string fullPath = GetSubmoduleFullPath(localPath);
+
+        // The path of this repository itself (the current node of the submodule tree): share its settings and their invalidation.
+        // Any other path is a module of its own, with its own config and HEAD.
+        if (fullPath.Length > 0 && !string.IsNullOrEmpty(WorkingDir)
+            && string.Equals(
+                Path.TrimEndingDirectorySeparator(fullPath),
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(WorkingDir)),
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+        {
+            return this;
+        }
+
+        return new GitModule(_executorProvider, fullPath);
     }
 
     IGitModule IGitModule.GetSubmodule(string? submoduleName)
@@ -2099,16 +2285,44 @@ public sealed partial class GitModule : IGitModule
 
     public IReadOnlyList<string> GetRemoteNames()
     {
-        ExecutionResult result = GitExecutable.Execute("remote", throwOnErrorExit: false);
-        if (!result.ExitedSuccessfully)
-        {
-            Trace.WriteLine($"Failed to get remotes: {result.AllOutput}");
-            return [];
-        }
+        string? stamp = GetSettledConfigStamp();
 
-        return result.StandardOutput
-            .LazySplit('\n', StringSplitOptions.RemoveEmptyEntries)
-            .ToList();
+        // Concurrent callers wait for the first one instead of each starting git. This lock is not held by the invalidation.
+        lock (_remoteNamesLock)
+        {
+            int version;
+            lock (_lock)
+            {
+                if (stamp is not null && _remoteNames is { } cached && _remoteNamesStamp == stamp)
+                {
+                    return cached;
+                }
+
+                version = _remoteNamesVersion;
+            }
+
+            // The stamp is taken before git is run: if the config changes in between, the next call asks again.
+            ExecutionResult result = GitExecutable.Execute("remote", throwOnErrorExit: false);
+            if (!result.ExitedSuccessfully)
+            {
+                Trace.WriteLine($"Failed to get remotes: {result.AllOutput}");
+                return [];
+            }
+
+            string[] names = [.. result.StandardOutput.LazySplit('\n', StringSplitOptions.RemoveEmptyEntries)];
+
+            lock (_lock)
+            {
+                // The names are outdated if they have been invalidated while they were loaded
+                if (stamp is not null && version == _remoteNamesVersion)
+                {
+                    _remoteNames = names;
+                    _remoteNamesStamp = stamp;
+                }
+            }
+
+            return names;
+        }
     }
 
     public async Task<IReadOnlyList<Remote>> GetRemotesAsync()
@@ -2225,6 +2439,8 @@ public sealed partial class GitModule : IGitModule
             _remoteColors = null;
             _remoteColorsVersion++;
         }
+
+        InvalidateRemoteNames();
     }
 
     public IEnumerable<string> GetSettings(string setting) => LocalGitConfigSettings.GetValues(setting);
@@ -4226,6 +4442,7 @@ public sealed partial class GitModule : IGitModule
     {
         Commands.SetGitSetting(GitExecutable, settingLevel, setting, value, append);
 
+        InvalidateRemoteNames();
         EffectiveGitConfigSettings.Invalidate();
         if (settingLevel == GitSettingLevel.Local)
         {

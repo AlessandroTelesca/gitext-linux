@@ -22,6 +22,13 @@ public sealed class SystemEncodingReader : ISystemEncodingReader
     /// <inheritdoc />
     public Encoding Read()
     {
+        // .NET encodes and decodes with UTF-8 by default on Linux and macOS, and so does git there: the probe could only
+        // return the same encoding, but would block the first caller (the thread creating the first module) on a git process.
+        if (!OperatingSystem.IsWindows())
+        {
+            return new UTF8Encoding(false);
+        }
+
         try
         {
             Encoding systemEncoding;
