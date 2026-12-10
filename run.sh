@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pull, build and launch the Avalonia port of Git Extensions.
+# Pull, build (Release, ReadyToRun) and launch the Avalonia port of Git Extensions.
 #
 # Usage: ./run.sh [--no-pull] [--no-build] [--detach] [repository-path]
 #   --no-pull        skip "git pull --ff-only" and the submodule update
@@ -36,19 +36,40 @@ if [ "$pull" = 1 ]; then
     git submodule update --init --depth 1
 fi
 
+# The app runs from a Release, ReadyToRun-compiled publish (precompiled code: much faster start than Debug, which JITs
+# nearly everything). The output keeps its own directory, so a Debug build for development stays untouched.
+case "$(uname -m)" in
+    x86_64) rid=linux-x64 ;;
+    aarch64|arm64) rid=linux-arm64 ;;
+    *) rid= ;;
+esac
+out=artifacts/publish/GitExtensions.Avalonia
+dll=$out/GitExtensions.Avalonia.dll
+
 if [ "$build" = 1 ]; then
-    build_cmd=(dotnet build GitExtensions.Avalonia.slnx -c Debug)
-    if command -v systemd-inhibit >/dev/null 2>&1; then
+    # Only the app and its bundled plugins: the solution would also build every test project.
+    build_cmd=(dotnet publish src/app/GitExtensions.Avalonia/GitExtensions.Avalonia.csproj -c Release -o "$out"
+               --self-contained false -p:BuildAvalonia=true)
+    if [ -n "$rid" ]; then
+        build_cmd+=(-r "$rid" -p:PublishReadyToRun=true -p:PublishReadyToRunComposite=true)
+    fi
+    if command -v systemd-inhibit >/dev/null 2>&1 && systemd-inhibit --what=idle --why="gitext build" true >/dev/null 2>&1; then
         # --what=sleep needs interactive auth over ssh, so only inhibit idle.
         build_cmd=(systemd-inhibit --what=idle --why="gitext build" "${build_cmd[@]}")
     fi
     "${build_cmd[@]}"
 fi
 
-dll=artifacts/Debug/bin/GitExtensions.Avalonia/net10.0/GitExtensions.Avalonia.dll
 if [ ! -f "$dll" ]; then
-    echo "run.sh: $dll not found; run without --no-build" >&2
-    exit 1
+    # --no-build right after upgrading from the Debug-based script: keep launching the old output until the next build.
+    legacy=artifacts/Debug/bin/GitExtensions.Avalonia/net10.0/GitExtensions.Avalonia.dll
+    if [ "$build" = 0 ] && [ -f "$legacy" ]; then
+        echo "run.sh: $dll not found; starting the old Debug build (run without --no-build to update)" >&2
+        dll=$legacy
+    else
+        echo "run.sh: $dll not found; run without --no-build" >&2
+        exit 1
+    fi
 fi
 
 # No path: start without arguments so the app shows the Dashboard (from $HOME, so the cwd is never taken as a repo).

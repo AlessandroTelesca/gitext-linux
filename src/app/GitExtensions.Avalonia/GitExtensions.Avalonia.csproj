@@ -9,6 +9,9 @@
     <UseWindowsForms>false</UseWindowsForms>
     <RootNamespace>GitExtensions</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Profile-guided tiering instruments the precompiled (ReadyToRun) code first; measured on a 17k-commit repository it
+         delayed the revision grid load by ~0.6 s with no benefit for a short-lived desktop session. -->
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
 
   <ItemGroup>
@@ -92,6 +95,18 @@
     <ProjectReference Update="..\..\plugins\**\*.csproj"
                       ReferenceOutputAssembly="true" />
   </ItemGroup>
+
+  <!-- The plugins build into <bin>\GitExtensions.Avalonia\<tfm>\Plugins (see src\plugins\Directory.Build.props), which is
+       the build output directory only when the app is built without a runtime identifier. A publish with a runtime
+       identifier (run.sh: ReadyToRun) writes elsewhere, so bring the plugins along for MEF discovery. -->
+  <Target Name="CopyPluginsToPublishDirectory" AfterTargets="Publish" Condition="'$(PublishDir)' != ''">
+    <ItemGroup>
+      <_PublishPluginFile Include="$(ArtifactsBinDir)GitExtensions.Avalonia\$(TargetFramework)\Plugins\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_PublishPluginFile)"
+          DestinationFiles="@(_PublishPluginFile->'$(PublishDir)Plugins\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
 
   <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
     <MacProcessGroupLauncher>$(IntermediateOutputPath)GitExtensions.ProcessGroupLauncher</MacProcessGroupLauncher>
