@@ -2278,9 +2278,10 @@
                  Classes="gitextensions-button-image"
                  Stretch="Uniform"
                  Source="{Binding $parent[compat:IconButton].Icon}" />
-          <!-- The icon sits 4 px inside the border; the symmetric text margin keeps the text centred and, in an
-               auto-sized button, clear of the icon (4 + 16). -->
-          <AccessText Margin="20,0" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding}" />
+          <!-- The icon sits 4 px inside the border (4 + 16 = 20). The text is centred in the area right of the icon
+               plus a 4 px gap (24 px left, 16 px right margin): a text as wide as the 171 px command buttons' longest
+               label stays clear of the icon, and shorter labels sit only 4 px right of the button centre. -->
+          <AccessText Margin="24,0,16,0" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding}" />
         </Grid>
       </DataTemplate>
     </Setter>

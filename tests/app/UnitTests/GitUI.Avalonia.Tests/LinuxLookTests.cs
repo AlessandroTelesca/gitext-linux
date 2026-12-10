@@ -305,7 +305,8 @@ public sealed class LinuxLookTests
                 button.DesiredSize.Width.Should().BeLessThanOrEqualTo(button.Bounds.Width + 0.5, name);
             }
 
-            // Each command button keeps its icon clear of the border, with the text centred between the button edges.
+            // Each command button keeps its icon clear of the border and its text clear of both the icon and the right
+            // edge, untrimmed; the text stays roughly centred (shifted only as far as the icon requires).
             form.FindControl<Button>("StashStaged")!.IsVisible = true;
             form.UpdateLayout();
             foreach (string name in new[] { "Commit", "CommitAndPush", "StashStaged", "btnResetAllChanges", "btnResetUnstagedChanges" })
@@ -313,11 +314,21 @@ public sealed class LinuxLookTests
                 Button button = form.FindControl<Button>(name)!;
                 Image icon = button.GetVisualDescendants().OfType<Image>().Single();
                 AccessText label = button.GetVisualDescendants().OfType<AccessText>().Single();
+                using TextLayout layout = new(
+                    label.Text!.Replace("_", string.Empty, StringComparison.Ordinal),
+                    new Typeface(label.FontFamily, label.FontStyle, label.FontWeight),
+                    label.FontSize,
+                    Brushes.Black);
                 Rect iconBounds = new(icon.TranslatePoint(default, button)!.Value, icon.Bounds.Size);
+                double labelLeft = label.TranslatePoint(default, button)!.Value.X;
+                double labelRight = label.TranslatePoint(new Point(layout.WidthIncludingTrailingWhitespace, 0), button)!.Value.X;
                 iconBounds.Left.Should().BeGreaterThanOrEqualTo(4, $"the icon of {name} must not touch the left border");
-                iconBounds.Right.Should().BeLessThanOrEqualTo(label.TranslatePoint(default, button)!.Value.X, $"the icon of {name} must not overlap the text");
-                double labelCentre = label.TranslatePoint(new Point(label.Bounds.Width / 2, 0), button)!.Value.X;
-                labelCentre.Should().BeApproximately(button.Bounds.Width / 2, 1.5, $"the text of {name} stays centred");
+                labelLeft.Should().BeGreaterThanOrEqualTo(iconBounds.Right + 3, $"the text of {name} must keep a gap after its icon");
+                labelRight.Should().BeLessThanOrEqualTo(button.Bounds.Width - 3, $"the text of {name} must keep a gap before the right border");
+                label.Bounds.Width.Should().BeGreaterThanOrEqualTo(layout.WidthIncludingTrailingWhitespace - 0.5, $"{name} must not trim its text");
+                label.TextTrimming.Should().Be(TextTrimming.None, name);
+                double labelCentre = (labelLeft + labelRight) / 2;
+                labelCentre.Should().BeApproximately(button.Bounds.Width / 2, 6, $"the text of {name} stays roughly centred");
             }
 
             // The commit buttons share one width and centre their text, as in Git Extensions.
@@ -326,7 +337,7 @@ public sealed class LinuxLookTests
             reset.Bounds.Width.Should().BeApproximately(commit.Bounds.Width, 0.5);
             AccessText commitLabel = commit.GetVisualDescendants().OfType<AccessText>().Single();
             double centre = commitLabel.TranslatePoint(new Point(commitLabel.Bounds.Width / 2, 0), commit)!.Value.X;
-            centre.Should().BeApproximately(commit.Bounds.Width / 2, 1);
+            centre.Should().BeApproximately(commit.Bounds.Width / 2, 5);
         }
         finally
         {
