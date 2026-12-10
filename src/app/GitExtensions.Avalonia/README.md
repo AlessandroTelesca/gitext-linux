@@ -436,6 +436,41 @@ Extensions registry values, kinds and subkeys before and after the run, failing
 on any difference without restoring them. Portable settings and repositories stay
 inside the disposable runtime.
 
+## Linux release package (no .NET needed on the target)
+
+`eng/linux/package.sh` publishes the app self-contained (runtime and framework bundled, everything compiled to
+ReadyToRun as one composite image) for linux-x64 and writes, to `artifacts/dist`:
+`gitext-linux-<version>-linux-x64.tar.gz`, the same archive as `gitext-linux-linux-x64.tar.gz` (the fixed name the
+installer downloads), its `.sha256`, and a copy of `install.sh`. Only the build machine needs the .NET SDK.
+
+`eng/linux/install.sh` runs without root: it downloads the latest release of the fork (or takes a local tarball path),
+unpacks it to `~/.local/opt/gitext-linux`, installs the icon to
+`~/.local/share/icons/hicolor/256x256/apps/<app id>.png`, writes `~/.local/share/applications/<app id>.desktop`
+(absolute `Icon=` path, `StartupWMClass=<app id>`, desktop actions Commit/Push/Pull/Close all and an `Update` action that
+runs the installer again in a terminal) and links `~/.local/bin/gitextensions`. Running it again updates; settings stay
+in `~/.config`. `install.sh --uninstall` removes everything it installed. The target needs `git` and ICU (`libicu`).
+
+Release (after `package.sh`): `gh release create <tag> artifacts/dist/gitext-linux-linux-x64.tar.gz
+artifacts/dist/gitext-linux-linux-x64.tar.gz.sha256 artifacts/dist/install.sh --repo AlessandroTelesca/gitext-linux`.
+
+### NativeAOT status: does not work yet
+
+`-p:NativeAot=true` (an opt-in of this project only; `PublishAot` on the command line would also reach the netstandard
+analyzer projects, which is an error) with `-r linux-x64` compiles the app with ILCompiler (about 450 trim/AOT warnings,
+60 MB binary) and the binary opens windows on X11, but it fails at runtime where the code relies on reflection:
+
+- `System.Configuration` (`GitCommands.Properties.Settings`, `StartupSettingsRepair.Detect`) needs
+  `TrimmerRoots.xml` and still depends on `Activator` over internal host types.
+- `Assembly.GetCallingAssembly()` (`AppSettings.AppVersion`, reached from `FormBrowse.InternalInitialize`) throws
+  `PlatformNotSupportedException`, so the repository browser does not open.
+- Not yet reached, but flagged by the compiler: plugin discovery (VS-MEF with `Assembly.LoadFromAssemblyPath`, reflection
+  over parts), translations (`Translator`, `TranslationUtil` over properties), `XmlSerializer`/`DataContractJsonSerializer`
+  based settings and repository history, and reflection-based Avalonia bindings.
+
+The toolchain needs `clang`, `lld` and the glibc/zlib/libstdc++ development files; without root they can be unpacked from
+the Debian packages into a private prefix and wrapped (`-p:CppCompilerAndLinker=<wrapper>` adding `--sysroot`,
+`--gcc-install-dir`, `-fuse-ld=lld`, `-Wl,-z,nostart-stop-gc`; lld otherwise fails with `undefined symbol: __start___modules`).
+
 ## Project layout
 
 The UI lives in `src/app/GitUI.Avalonia`, which mirrors the file structure of the Windows

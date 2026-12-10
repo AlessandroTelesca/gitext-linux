@@ -14,6 +14,16 @@
     <TieredPGO>false</TieredPGO>
   </PropertyGroup>
 
+  <!-- Experimental NativeAOT build, opt in with -p:NativeAot=true. It does not work yet (see README.md) and eng/linux/package.sh
+       does not use it. It is a property of this project only, not PublishAot on the command line, because the global value
+       would also reach the netstandard analyzer projects, where it is an error. -->
+  <PropertyGroup Condition="'$(NativeAot)' == 'true'">
+    <PublishAot>true</PublishAot>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(NativeAot)' == 'true'">
+    <TrimmerRootDescriptor Include="TrimmerRoots.xml" />
+  </ItemGroup>
+
   <ItemGroup>
     <Content Include="$(RepoRoot)setup\assets\Dictionaries\*.dic"
              Link="Dictionaries\%(Filename)%(Extension)"

@@ -1,0 +1,10 @@
+<linker>
+  <!-- Only used by the experimental NativeAOT build (-p:NativeAot=true), see README.md. Reflection over these assemblies
+       (settings, translations, serialization, plugin parts) needs their metadata kept. -->
+  <assembly fullname="System.Configuration.ConfigurationManager" preserve="all" />
+  <assembly fullname="GitCommands" preserve="all" />
+  <assembly fullname="GitUI.Avalonia" preserve="all" />
+  <assembly fullname="ResourceManager" preserve="all" />
+  <assembly fullname="GitExtensions.Extensibility" preserve="all" />
+  <assembly fullname="GitUIPluginInterfaces" preserve="all" />
+</linker>
