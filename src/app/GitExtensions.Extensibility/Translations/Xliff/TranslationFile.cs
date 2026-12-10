@@ -47,6 +47,12 @@ public class TranslationFile : ITranslation
         return tc;
     }
 
+    // See TranslationBody: an index replaces the linear scan over every category done for every translated property.
+    private readonly object _indexLock = new();
+    private Dictionary<string, TranslationCategory>? _categoryIndex;
+    private List<TranslationCategory>? _indexedCategories;
+    private int _indexedCount;
+
     public void AddTranslationCategory(TranslationCategory translationCategory)
     {
         if (string.IsNullOrEmpty(translationCategory.Name))
@@ -54,12 +60,50 @@ public class TranslationFile : ITranslation
             throw new InvalidOperationException("Cannot add translationCategory without name");
         }
 
-        TranslationCategories.Add(translationCategory);
+        lock (_indexLock)
+        {
+            bool indexIsCurrent = _categoryIndex is not null && ReferenceEquals(_indexedCategories, TranslationCategories) && _indexedCount == TranslationCategories.Count;
+            TranslationCategories.Add(translationCategory);
+            if (indexIsCurrent)
+            {
+                _categoryIndex!.TryAdd(translationCategory.Name.TrimStart('_'), translationCategory);
+                _indexedCount = TranslationCategories.Count;
+            }
+        }
     }
 
     public TranslationCategory? GetTranslationCategory(string? name)
     {
-        return TranslationCategories.Find(t => t.Name is not null && name is not null && t.Name.TrimStart('_') == name.TrimStart('_'));
+        if (name is null)
+        {
+            return null;
+        }
+
+        string key = name.TrimStart('_');
+        lock (_indexLock)
+        {
+            if (_categoryIndex is null || !ReferenceEquals(_indexedCategories, TranslationCategories) || _indexedCount != TranslationCategories.Count)
+            {
+                Dictionary<string, TranslationCategory> index = new(TranslationCategories.Count);
+                foreach (TranslationCategory category in TranslationCategories)
+                {
+                    if (category.Name is not null)
+                    {
+                        // The first category wins, as it did with List.Find.
+                        index.TryAdd(category.Name.TrimStart('_'), category);
+                    }
+                }
+
+                _categoryIndex = index;
+                _indexedCategories = TranslationCategories;
+                _indexedCount = TranslationCategories.Count;
+            }
+
+            return _categoryIndex.TryGetValue(key, out TranslationCategory? found)
+                && found.Name is not null && found.Name.TrimStart('_') == key
+                ? found
+                : null;
+        }
     }
 
     public void Sort()
